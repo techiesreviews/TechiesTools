@@ -13,6 +13,7 @@ import {
   saveElementDiffs,
   savePrimitiveDiffs,
   saveRuleDraft,
+  withRuleDraft,
   type PreferenceStore,
 } from "../preferences/index.ts";
 import { prepareAccessibilityRepair, type AccessibilityRepair } from "../accessibility/index.ts";
@@ -169,15 +170,7 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
   };
   // The in-memory draft follows the edit even when browser storage refuses it,
   // so the editor keeps the typed source for this session.
-  const keepDraft = (elementId: string, rulePath: string, source: string | null) => {
-    const next = structuredClone(drafts);
-    if (source !== null) (next.entries[elementId] ??= {})[rulePath] = source;
-    else {
-      delete next.entries[elementId]?.[rulePath];
-      if (next.entries[elementId] && !Object.keys(next.entries[elementId]).length) delete next.entries[elementId];
-    }
-    return next;
-  };
+  const keepDraft = (elementId: string, rulePath: string, source: string | null) => withRuleDraft(drafts, elementId, rulePath, source);
   // A rejected edit still carries the compiler and draft problems of the other
   // rules, so their editors keep showing them. It becomes the current state, so
   // later reads see the same problems as the edit's own result. The rejected
