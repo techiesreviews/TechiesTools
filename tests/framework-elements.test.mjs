@@ -8,7 +8,7 @@ import { compileFramework } from "../src/framework/compiler/index.ts";
 import { createFrameworkController } from "../src/framework/controller/index.ts";
 import { parseRuleDeclarations, serializeRuleDeclarations } from "../src/framework/element-authoring/index.ts";
 import { effectiveDeclarationIndex } from "../src/framework/css-declarations/index.ts";
-import { loadFrameworkPreferences, loadRuleDrafts, nextElementSelection, saveRuleDraft } from "../src/framework/preferences/index.ts";
+import { loadFrameworkPreferences, loadRuleDrafts, nextElementSelection, saveRuleDraft, withRuleDraft } from "../src/framework/preferences/index.ts";
 import { migrateStoredOverrides } from "../src/framework/model/index.ts";
 
 const evidence = Object.fromEntries(["definition", "baseline", "nativeBehavior", "keyboard", "focus", "parity"].map((key) =>
@@ -163,6 +163,17 @@ test("v1 declaration drafts migrate to absolute Rule Paths and rewrite on the ne
   saveRuleDraft("button", "button/hover", "background-color: var(--semantic-action);", { storage, catalog });
   assert.equal(values.has("techies-tools:framework:rule-drafts:v1"), false);
   assert.equal(JSON.parse(values.get("techies-tools:framework:rule-drafts:v2")).entries.button["button/hover"], "background-color: var(--semantic-action);");
+});
+
+test("a rule draft change returns a new store and drops an Element left with no drafts", () => {
+  const start = { schemaVersion: 2, entries: { button: { "button/hover": "color: red" } } };
+  const set = withRuleDraft(start, "button", "button/focus", "color: blue");
+  assert.deepEqual(set.entries.button, { "button/hover": "color: red", "button/focus": "color: blue" });
+  assert.deepEqual(start.entries.button, { "button/hover": "color: red" }, "the store passed in stays unchanged");
+  const partly = withRuleDraft(set, "button", "button/hover", null);
+  assert.deepEqual(partly.entries, { button: { "button/focus": "color: blue" } });
+  assert.deepEqual(withRuleDraft(partly, "button", "button/focus", null).entries, {}, "an Element with no drafts left is removed");
+  assert.deepEqual(withRuleDraft(start, "a", "a/base", null), start, "clearing a draft that is not there changes nothing");
 });
 
 test("stored differences revalidate across backward-compatible Treatment versions and quarantine major changes", () => {

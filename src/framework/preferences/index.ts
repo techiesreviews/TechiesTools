@@ -71,16 +71,19 @@ const writeRuleDrafts = (drafts: RuleDraftStore, store?: Partial<PreferenceStore
   } catch { return false; }
 };
 
-export const saveRuleDraft = (elementId: string, ruleId: string, source: string | null, store?: Partial<PreferenceStore>) => {
-  const drafts = structuredClone(loadRuleDrafts(store));
-  if (source === null) {
-    delete drafts.entries[elementId]?.[ruleId];
-    if (drafts.entries[elementId] && !Object.keys(drafts.entries[elementId]).length) delete drafts.entries[elementId];
-  } else {
-    (drafts.entries[elementId] ??= {})[ruleId] = source;
+/** Set one rule's draft source, or clear it with `null`. Returns a new store and drops an Element left with no drafts. */
+export const withRuleDraft = (drafts: RuleDraftStore, elementId: string, rulePath: string, source: string | null): RuleDraftStore => {
+  const next = structuredClone(drafts);
+  if (source !== null) (next.entries[elementId] ??= {})[rulePath] = source;
+  else {
+    delete next.entries[elementId]?.[rulePath];
+    if (next.entries[elementId] && !Object.keys(next.entries[elementId]).length) delete next.entries[elementId];
   }
-  return writeRuleDrafts(drafts, store);
+  return next;
 };
+
+export const saveRuleDraft = (elementId: string, rulePath: string, source: string | null, store?: Partial<PreferenceStore>) =>
+  writeRuleDrafts(withRuleDraft(loadRuleDrafts(store), elementId, rulePath, source), store);
 
 const readElements = (store?: Partial<PreferenceStore>): { store: ElementOverrideStore; diagnostics: readonly Diagnostic[] } => {
   const resolved = resolve(store);
@@ -264,25 +267,19 @@ export const saveElementDiffs = (diffs: ElementOverrideStore, store?: Partial<Pr
   const validated = migrateStoredOverrides(diffs, resolved ? definitionsFor(resolved.catalog) : [], resolved?.tokenRegistry);
   return validated.diagnostics.length ? { ok: false as const, diagnostics: validated.diagnostics } : writeElements(validated.store, store);
 };
-export const resetElement = (elementId: string, store?: Partial<PreferenceStore>) => {
+/** Remove the saved edits and drafts of these Elements. The result reports the edits write only. */
+const resetElements = (elementIds: readonly string[], store?: Partial<PreferenceStore>) => {
   const next = cloneStore(readElements(store).store);
-  delete next.entries[elementId];
+  for (const elementId of elementIds) delete next.entries[elementId];
   const written = writeElements(next, store);
   const drafts = structuredClone(loadRuleDrafts(store));
-  delete drafts.entries[elementId];
+  for (const elementId of elementIds) delete drafts.entries[elementId];
   writeRuleDrafts(drafts, store);
   return written;
 };
-export const resetIntentGroup = (groupId: string, catalog: ElementCatalog, store?: Partial<PreferenceStore>) => {
-  const definitions = definitionsFor(catalog);
-  const next = cloneStore(readElements(store).store);
-  for (const definition of definitions.filter((entry) => entry.group === groupId)) delete next.entries[definition.id];
-  const written = writeElements(next, store);
-  const drafts = structuredClone(loadRuleDrafts(store));
-  for (const definition of definitions.filter((entry) => entry.group === groupId)) delete drafts.entries[definition.id];
-  writeRuleDrafts(drafts, store);
-  return written;
-};
+export const resetElement = (elementId: string, store?: Partial<PreferenceStore>) => resetElements([elementId], store);
+export const resetIntentGroup = (groupId: string, catalog: ElementCatalog, store?: Partial<PreferenceStore>) =>
+  resetElements(definitionsFor(catalog).filter((entry) => entry.group === groupId).map((entry) => entry.id), store);
 export const resetFramework = (store?: Partial<PreferenceStore>) => {
   const resolved = resolve(store);
   if (!resolved) return { ok: false as const };
