@@ -13,6 +13,7 @@ import {
   saveElementDiffs,
   savePrimitiveDiffs,
   saveRuleDraft,
+  withRuleDraft,
   type PreferenceStore,
 } from "../preferences/index.ts";
 import { prepareAccessibilityRepair, type AccessibilityRepair } from "../accessibility/index.ts";
@@ -61,7 +62,7 @@ const retainPreview = (lastValid: FrameworkCompilation, attempt: FrameworkCompil
         : attempt.artifacts.context,
     },
     diagnostics,
-  }) as FrameworkCompilation;
+  });
 };
 
 export const createFrameworkController = (initialInput: CompileFrameworkInput, preferences: Partial<PreferenceStore> = {}): FrameworkController => {
@@ -99,8 +100,7 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
   }));
   const diagnosticsForDrafts = (tokens: FrameworkCompilation["resolved"]["primitives"]) => Object.entries(drafts.entries).flatMap(([elementId, rules]) => {
     const element = input.catalog.get(elementId);
-    const definition = element?.definition ? { ...element, definition: element.definition } : undefined;
-    if (!definition) return [];
+    if (!element?.definition) return [];
     return Object.entries(rules).flatMap(([ruleId, source]) => {
       const parsed = parseRuleDeclarations({ catalog: input.catalog, rulePath: ruleId, source, tokens });
       if (parsed.success) return [];
@@ -130,7 +130,7 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
     } else {
       current = retainPreview(lastValid, attempt, attempt.diagnostics);
     }
-    if (unclearedDrafts.size) current = deepFreeze({ ...current, diagnostics: [...current.diagnostics, ...unclearedDraftDiagnostics()] }) as FrameworkCompilation;
+    if (unclearedDrafts.size) current = deepFreeze({ ...current, diagnostics: [...current.diagnostics, ...unclearedDraftDiagnostics()] });
     return current;
   };
   // A reset clears the draft state of the elements it covers only. Other rules
@@ -170,15 +170,7 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
   };
   // The in-memory draft follows the edit even when browser storage refuses it,
   // so the editor keeps the typed source for this session.
-  const keepDraft = (elementId: string, rulePath: string, source: string | null) => {
-    const next = structuredClone(drafts);
-    if (source !== null) (next.entries[elementId] ??= {})[rulePath] = source;
-    else {
-      delete next.entries[elementId]?.[rulePath];
-      if (next.entries[elementId] && !Object.keys(next.entries[elementId]).length) delete next.entries[elementId];
-    }
-    return next;
-  };
+  const keepDraft = (elementId: string, rulePath: string, source: string | null) => withRuleDraft(drafts, elementId, rulePath, source);
   // A rejected edit still carries the compiler and draft problems of the other
   // rules, so their editors keep showing them. It becomes the current state, so
   // later reads see the same problems as the edit's own result. The rejected
