@@ -168,73 +168,6 @@ export const nextElementSelection = (
   return { success: true, store: next };
 };
 
-/** Replace one complete rule candidate. Validation finishes before the store is cloned or changed. */
-export const nextRuleSelections = (
-  current: ElementOverrideStore,
-  definition: ElementDefinition,
-  rulePath: string,
-  candidate: Readonly<Record<string, SelectedValue>>,
-  tokenRegistry?: TokenRegistry,
-): { success: true; store: ElementOverrideStore } | { success: false; diagnostics: readonly Diagnostic[] } => {
-  const relativeRuleId = rulePath.slice(definition.id.length + 1);
-  const rule = authoredRules(definition).find((item) => item.key === relativeRuleId)?.rule;
-  if (!rule) return {
-    success: false,
-    diagnostics: [{ code: "preferences.rule", message: `${rulePath} is not an authored Treatment Rule Path.`, repair: "Choose a current listed Treatment Rule Path.", channels: ["preview", "elements", "context"], elementId: definition.id, ruleId: rulePath }],
-  };
-
-  const diagnostics: Diagnostic[] = [];
-  const normalized: Record<string, SelectedValue> = {};
-  for (const property of Object.keys(candidate)) {
-    if (!rule.declarations[property]) diagnostics.push({
-      code: "preferences.property",
-      message: `${rulePath}/${property} is not an authored property.`,
-      repair: "Remove it and use only listed properties.",
-      channels: ["preview", "elements", "context"],
-      elementId: definition.id,
-      ruleId: rulePath,
-      property,
-    });
-  }
-  for (const [property, declaration] of Object.entries(rule.declarations)) {
-    const value = candidate[property] ?? (declaration.allowOmit ? { kind: "omit" as const } : undefined);
-    if (!value) {
-      diagnostics.push({
-        code: "preferences.missing",
-        message: `${rulePath}/${property} is required.`,
-        repair: "Add the missing listed property and value.",
-        channels: ["preview", "elements", "context"],
-        elementId: definition.id,
-        ruleId: rulePath,
-        property,
-      });
-    } else if (!selectedValueIsAllowed(value, declaration, tokenRegistry)) {
-      diagnostics.push({
-        code: declaration.control.kind === "length" ? "preferences.length" : "preferences.value",
-        message: `${rulePath}/${property} is not a safe admitted value.`,
-        repair: "Choose a current listed value.",
-        channels: ["preview", "elements", "context"],
-        elementId: definition.id,
-        ruleId: rulePath,
-        property,
-      });
-    } else {
-      normalized[property] = value;
-    }
-  }
-  if (diagnostics.length) return { success: false, diagnostics };
-
-  const next = cloneStore(current);
-  const entry = next.entries[definition.id] ?? { version: definition.version, rules: {} };
-  const differences = Object.fromEntries(Object.entries(normalized)
-    .filter(([property, value]) => differsFromStarter(definition, relativeRuleId, property, value)));
-  if (Object.keys(differences).length) entry.rules[rulePath] = differences;
-  else delete entry.rules[rulePath];
-  if (Object.keys(entry.rules).length) next.entries[definition.id] = entry;
-  else delete next.entries[definition.id];
-  return { success: true, store: next };
-};
-
 /** Store authored source bytes only when their normalized declarations differ from Starter. */
 export const nextRuleDeclarationSource = (
   current: ElementOverrideStore,
@@ -257,11 +190,6 @@ export const nextRuleDeclarationSource = (
   return next;
 };
 
-export const saveElementSelection = (definition: ElementDefinition, rulePath: string, property: string, value: SelectedValue, store?: Partial<PreferenceStore>) => {
-  const loaded = readElements(store);
-  const next = nextElementSelection(loaded.store, definition, rulePath, property, value, store?.tokenRegistry);
-  return next.success ? writeElements(next.store, store) : { ok: false as const, diagnostics: next.diagnostics };
-};
 export const saveElementDiffs = (diffs: ElementOverrideStore, store?: Partial<PreferenceStore>) => {
   const resolved = resolve(store);
   const validated = migrateStoredOverrides(diffs, resolved ? definitionsFor(resolved.catalog) : [], resolved?.tokenRegistry);

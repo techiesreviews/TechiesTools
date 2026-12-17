@@ -359,7 +359,3 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
   };
 };
 
-export const valueForControl = (compilation: FrameworkCompilation, elementId: string, ruleId: string, property: string): SelectedValue | undefined => {
-  const value = compilation.resolved.elements.find((element) => element.id === elementId)?.rules.find((rule) => rule.id === ruleId)?.declarations.find((declaration) => declaration.property === property)?.value;
-  return value?.kind === "css" ? undefined : value;
-};
