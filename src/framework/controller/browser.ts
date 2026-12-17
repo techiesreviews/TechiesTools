@@ -1,6 +1,6 @@
 import { createFrameworkController, type FrameworkController } from "./index.ts";
 import { createStartupQueue } from "./startup-queue.ts";
-import { createDroppedEdits } from "./dropped-edits.ts";
+import { createDroppedEdits, type RuleEdit } from "./dropped-edits.ts";
 import { completionTokensFor } from "./completion-tokens.ts";
 import { createLatestTaskScheduler } from "./latest-task.ts";
 import { completeRuleDeclaration } from "../element-authoring/index.ts";
@@ -14,7 +14,6 @@ import { hasSavedElementEdits } from "../preferences/index.ts";
 import { isCssTreeLoaded, loadCssTree } from "../../shared/css-tree.ts";
 
 type PrimitiveUpdate = Partial<PrimitiveSnapshot> & { baseline?: boolean; deferCompilation?: boolean };
-type RuleEdit = { elementId: string; ruleId: string; source: string };
 type CompletionRequest = RuleEdit & { editorId: string; offset: number };
 
 const guidanceNode = document.querySelector<HTMLScriptElement>("[data-element-guidance]");

@@ -1,4 +1,4 @@
-type RuleEdit = { elementId: string; ruleId: string; source: string };
+export type RuleEdit = { elementId: string; ruleId: string; source: string };
 
 /**
  * Element CSS edits that a failed CSS parser download dropped, latest per rule. Each edit
