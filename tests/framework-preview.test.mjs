@@ -25,6 +25,14 @@ test("Homepage Preview B consumes Framework semantic roles through stable aliase
   assert.match(source, /--primary-lightest:color-mix\(in oklch,var\(--b-primary\)/);
 });
 
+test("Homepage Preview B paints with semantic roles only, apart from the fallback behind each role", () => {
+  const source = read("src", "components", "dashboard", "FrameworkPreviewVariantB.prototype.astro");
+  const styles = source.slice(source.indexOf("<style>")).replace(/var\(--semantic-[a-z]+,#[0-9a-f]+\)/g, "");
+
+  assert.doesNotMatch(styles, /#[0-9a-f]{3,8}\b|(?:rgba?|hsla?|oklch)\(|[:,(\s](?:white|black)(?![-\w])/i);
+  assert.doesNotMatch(styles, /var\(--color-/);
+});
+
 test("active Preview variants receive generated color variables without an A-only color grid", () => {
   const source = read("src", "components", "dashboard", "DesignSystemPreview.astro");
   const colorStart = source.indexOf("const renderColors");
