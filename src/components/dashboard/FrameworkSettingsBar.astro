@@ -437,9 +437,9 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
     if (label) label.textContent = `${minWidthPx} → ${maxWidthPx} px`;
     return { minWidth:minWidthPx/16, maxWidth:maxWidthPx/16 };
   };
-  const viewportVariables = () => {
+  const sectionWidthVariables = () => {
     const {minWidth,maxWidth}=sharedViewport();
-    return { "--fluid-min-viewport":`${minWidth}rem`, "--fluid-max-viewport":`${maxWidth}rem`, "--section-min-width":`${minWidth}rem`, "--section-max-width":`${maxWidth}rem` };
+    return { "--section-min-width":`${minWidth}rem`, "--section-max-width":`${maxWidth}rem` };
   };
   const activeMode = (system: string) => root?.querySelector<HTMLButtonElement>(`[data-system-mode="${system}"][aria-selected="true"]`)?.dataset.modeValue ?? "automatic";
   const manualTokens = (system: "type" | "radius" | "spacing") => [...(root?.querySelectorAll<HTMLInputElement>(`[data-manual-${system}]`) ?? [])].map((control) => {
@@ -589,7 +589,7 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
     if (range) range.textContent = "Shared viewport";
     const mode = activeMode("type");
     const tokens = mode === "manual" ? manualTokens("type") : undefined;
-    const variables = { ...viewportVariables(), ...(tokens ? Object.fromEntries(tokens.map((token) => [`--${name}-${token.token}`, `${token.min}rem`])) : {}) };
+    const variables = { ...sectionWidthVariables(), ...(tokens ? Object.fromEntries(tokens.map((token) => [`--${name}-${token.token}`, `${token.min}rem`])) : {}) };
     const baseToken = tokens?.find((token) => token.token === "m");
     const type = {
       label:name,
@@ -633,7 +633,7 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
     const manualRange = mode === "manual" ? tokens.filter((token) => token.token !== "full").map((token) => token.min * 16) : null;
     if (summary) summary.textContent = `${name} · ${manualRange ? `${Math.min(...manualRange)}–${Math.max(...manualRange)}` : `${minPx}–${maxPx}`} px`;
     if (range) range.textContent = "Shared viewport";
-    const variables = viewportVariables();
+    const variables = sectionWidthVariables();
     window.dispatchEvent(new CustomEvent("framework-preview:update", { detail: { variables, radius:`${tokens.find((token) => token.token === "m")?.max ?? min}rem`, radii:{ name, tokens, minWidth, maxWidth, mode }, baseline:publishBaseline } }));
   };
 
@@ -656,7 +656,7 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
     const manualRange = mode === "manual" ? spacing.map((token) => token.min * 16) : null;
     if (summary) summary.textContent = `${name} · ${manualRange ? `${Math.min(...manualRange)}–${Math.max(...manualRange)}` : `${minPx}–${maxPx}`} px`;
     if (range) range.textContent = "Shared viewport";
-    const variables = viewportVariables();
+    const variables = sectionWidthVariables();
     window.dispatchEvent(new CustomEvent("framework-preview:update", { detail: { variables, spacing:{ name, tokens:spacing, minWidth, maxWidth, mode }, baseline:publishBaseline } }));
   };
 

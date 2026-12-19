@@ -117,6 +117,17 @@ test("Framework settings composition retains Framework ownership", () => {
   assert.doesNotMatch(source, /:global\(\.settings-bar\)/);
 });
 
+test("the shared viewport reaches the scales without becoming exported variables", () => {
+  const source = read("src", "components", "dashboard", "FrameworkSettingsBar.astro");
+  const published = source.match(/const sectionWidthVariables = \(\) => \{[\s\S]*?\n  \};/)?.[0] ?? "";
+
+  assert.deepEqual(published.match(/--[\w-]+/g), ["--section-min-width", "--section-max-width"]);
+  assert.doesNotMatch(source, /--fluid-(?:min|max)-viewport/);
+  for (const scale of ["type = ", "radii:", "spacing:"]) {
+    assert.match(source, new RegExp(`\\b${scale}\\{[^;]*\\bminWidth,\\s*maxWidth\\b`), scale);
+  }
+});
+
 test("Typography settings expose persisted Body, Heading, and Code Google Font families", () => {
   const source = read("src", "components", "dashboard", "FrameworkSettingsBar.astro");
 
