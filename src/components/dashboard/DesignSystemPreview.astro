@@ -70,10 +70,13 @@ const previewRoutes = frameworkRoutes.map((route) => ({
             <article class="fp-semantic-card" style="--semantic-swatch:var(--color-primary-light)"><span>Border</span><code>--semantic-border</code></article>
           </div>
           <div class="fp-contrast-grid" data-fp-contrast></div>
-          <div class="fp-focus-preview">
-            <div><strong>Keyboard focus</strong><span>Persistent preview of the generated focus treatment.</span></div>
-            <button class="btn is-focus-preview" type="button">Focused action</button>
-          </div>
+          <article class="fp-role-specimen">
+            <div class="fp-role-specimen__copy"><h3>Plan your next release</h3><p>Pick a date and invite your team.</p></div>
+            <div class="fp-role-specimen__actions">
+              <button class="btn small" type="button">Start planning</button>
+              <button class="btn small ghost is-focus-preview" type="button">See an example</button>
+            </div>
+          </article>
         </section>
 
         <section class="fp-section fp-section--type" aria-labelledby="fp-type-title">
@@ -455,12 +458,15 @@ const previewRoutes = frameworkRoutes.map((route) => ({
   .fp-contrast-badge.is-aa { background:#dbeafe; color:#1e40af; }
   .fp-contrast-badge.is-ui { background:#fef3c7; color:#92400e; }
   .fp-contrast-badge.is-fail { background:#fee2e2; color:#991b1b; }
-  .fp-focus-preview { display:flex; align-items:center; justify-content:space-between; gap:20px; border:1px solid #dfe3ea; border-radius:var(--radius-m); padding:var(--space-s); background:var(--semantic-surface); }
-  .fp-focus-preview > div { display:grid; gap:2px; }
-  .fp-focus-preview strong { font-size:11px; }
-  .fp-focus-preview span { color:#697386; font-size:10px; }
-  .fp-focus-preview .btn { flex:none; --btn-color:var(--semantic-action); }
-  .fp-focus-preview .is-focus-preview { outline:4px solid var(--semantic-focus); outline-offset:2px; }
+  .fp-role-specimen { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-s) var(--space-m); border:1px solid var(--semantic-border); border-radius:var(--radius-m); padding:var(--space-s); background:var(--semantic-surface); color:var(--semantic-text); }
+  .fp-role-specimen__copy { display:grid; gap:var(--space-4xs); min-width:0; }
+  .fp-role-specimen :is(h3,p) { margin:0; color:inherit; }
+  .fp-role-specimen h3 { font-size:var(--text-m); font-weight:700; line-height:1.2; }
+  .fp-role-specimen p { font-size:var(--text-s); line-height:1.4; }
+  .fp-role-specimen__actions { display:flex; flex-wrap:wrap; gap:var(--space-s); }
+  .fp-role-specimen .btn { --btn-color:var(--semantic-action); color:var(--semantic-surface); }
+  .fp-role-specimen .btn.ghost { --btn-color:var(--semantic-border); color:var(--semantic-text); }
+  .fp-role-specimen .btn:is(:focus,.is-focus-preview) { outline:4px solid var(--semantic-focus); outline-offset:2px; }
   @container tool-preview (max-width:980px) { .fp-section,.fp-section--type,.fp-section--buttons { grid-column:1/-1; } }
-  @container tool-preview (max-width:620px) { .framework-prototype__measure { display:none; } .framework-prototype__inspector { grid-template-columns:auto 1fr auto; } .framework-prototype__inspector strong,.framework-prototype__inspector i { display:none; } .framework-prototype__page { padding:24px 18px; } .framework-prototype__grid { gap:36px; } .fp-type-step { padding:12px; } .fp-type-step__meta { align-items:flex-start; flex-direction:column; gap:3px; } .fp-type-step__meta i { margin-left:0; } .fp-focus-preview { align-items:flex-start; flex-direction:column; } }
+  @container tool-preview (max-width:620px) { .framework-prototype__measure { display:none; } .framework-prototype__inspector { grid-template-columns:auto 1fr auto; } .framework-prototype__inspector strong,.framework-prototype__inspector i { display:none; } .framework-prototype__page { padding:24px 18px; } .framework-prototype__grid { gap:36px; } .fp-type-step { padding:12px; } .fp-type-step__meta { align-items:flex-start; flex-direction:column; gap:3px; } .fp-type-step__meta i { margin-left:0; } }
 </style>
