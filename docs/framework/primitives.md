@@ -8,7 +8,7 @@ Current color, shared fluid viewport, typography scale, spacing scale, radius sc
 
 Typography, spacing, and border-radius scales share one minimum and maximum viewport. The editor accepts designer-friendly pixel values; portable output converts them to `rem` using a 16px root basis.
 
-The same viewport also defines minimum and maximum section-size variables. Separate per-system viewports are deliberately avoided so generated scales respond as one system.
+The same viewport also defines minimum and maximum section-size variables. The viewport limits themselves are written into each generated `clamp()` and are not exported as variables. Separate per-system viewports are deliberately avoided so generated scales respond as one system.
 
 ## Color
 
