@@ -33,6 +33,7 @@ const previewRoutes = frameworkRoutes.map((route) => ({
   ariaLabel="Design system Preview"
   address={frameworkRouteAddress(initialRoute)}
   routes={previewRoutes}
+  initialWidth={initialVariant === "E" ? "fit" : undefined}
 >
   <Fragment slot="status">Maximum clamp</Fragment>
   <section
@@ -362,7 +363,7 @@ const previewRoutes = frameworkRoutes.map((route) => ({
 </script>
 
 <style is:global>
-  .framework-prototype { height:100%; min-height:0; overflow:hidden; background:#fff; color:#111827; font-family:var(--fp-font),Inter,system-ui,sans-serif; }
+  .framework-prototype { height:100%; min-height:0; overflow:clip; background:#fff; color:#111827; font-family:var(--fp-font),Inter,system-ui,sans-serif; }
   [data-preview-browser]:has(.framework-prototype[data-fluid-state="fluid"]) [data-preview-status] { background:#e8f7ef; color:#16734a; }
   .framework-prototype__page { box-sizing:border-box; width:100%; min-height:100%; margin-inline:auto; padding:clamp(24px,4vw,56px); background:#fff; }
   .framework-prototype__intro { display:grid; gap:5px; margin-bottom:40px; }

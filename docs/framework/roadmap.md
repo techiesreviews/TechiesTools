@@ -10,10 +10,10 @@
 - Design System and realistic Website Previews.
 - Separate `tokens.css`, `elements.css`, `components.css`, and `context.md` exports with a deterministic four-file ZIP.
 - Portable Framework language, Context Export contract, import diagnostics, and multi-agent policy documented.
-- Promoted Guided Gallery Element Reference at `techies.local/framework/elements`.
+- Element Overview, a gallery of Element Families with a side panel, at `techies.local/framework/elements`.
 - Catalog-joined Markdown Guidance and intent modules covering the complete version-one inventory: Actions, Typography, Forms, Lists, Structure `address`, intrinsic Data table/cell treatments, image/figure Media treatments, and safe Disclosure/dialog treatments now have reviewed Active Treatments; remaining entries are explicitly Native.
 - Generic Treatment authoring, validation, persistence, compilation, and app-only contrast repairs keyed by absolute Treatment Rule Paths.
-- Contextual accessibility tooltips and detail popovers in Element Reference specimens.
+- Contextual accessibility tooltips and detail popovers in Element Overview specimens.
 - Production `/patterns` reference with Button and Listing card foundations.
 
 ## Next validated slice
@@ -25,7 +25,7 @@
 5. Add import diagnostics for inactive or Draft element preferences.
 6. Validate and promote the next pattern compositions from real page needs instead of expanding a speculative component catalog.
 
-## Expand after Element Reference
+## Expand after the Element Overview
 
 - Promote reviewed Elements intent by intent.
 - Expand generated `context.md` guidance from modular sources.
