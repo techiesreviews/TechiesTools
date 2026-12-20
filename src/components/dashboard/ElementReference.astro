@@ -3,6 +3,8 @@ import { Accessibility, BookOpen, Search } from "@lucide/astro";
 import { getCollection, render } from "astro:content";
 import { deriveElementReferenceState } from "../../framework/element-lifecycle";
 import { treatmentModules } from "../../framework/treatments";
+import ElementGallery from "./ElementGallery.astro";
+import ElementPanel from "./ElementPanel.astro";
 
 const entries = (await getCollection("elements"))
   .sort((a, b) => a.data.order - b.data.order);
@@ -14,14 +16,15 @@ const referenceState = (entry: (typeof entries)[number]) => deriveElementReferen
   deprecated: entry.data.deprecated,
   activationEvidence: entry.data.activationEvidence,
 });
+const galleryElements = entries.map((entry) => ({ id: entry.id, title: entry.data.title, unfinished: referenceState(entry) === "Draft" }));
 ---
 
 <main class="element-reference" data-prototype-view="E" data-element-reference>
   <header class="element-reference__hero">
     <div>
-      <span><BookOpen size={15} /> Element Reference</span>
-      <h1>Guided gallery</h1>
-      <p>Visual specimens show current Framework preferences. Open guidance to inspect exact AI context.</p>
+      <span><BookOpen size={15} /> Framework</span>
+      <h1>Element Overview</h1>
+      <p>See how the Elements look together and on their own. Click one to change its style and read its guidance.</p>
     </div>
   </header>
 
@@ -53,6 +56,8 @@ const referenceState = (entry: (typeof entries)[number]) => deriveElementReferen
 
     <p class="sr-only" role="status" aria-live="polite" data-element-result-status>{entries.length} elements shown.</p>
     <div class="element-reference__content">
+      <ElementGallery elements={galleryElements} />
+      <h2 class="element-reference__all" data-element-all-title>All elements</h2>
       {renderedEntries.map(({ entry, Content }, index) => (
         <article
           id={entry.id}
@@ -72,6 +77,7 @@ const referenceState = (entry: (typeof entries)[number]) => deriveElementReferen
               <code>{entry.data.tags.join(" · ")}</code>
               <small data-lifecycle={referenceState(entry).toLowerCase()}>{referenceState(entry)}</small>
               {entry.data.deprecated && <small class="element-reference__deprecated" aria-label={`Deprecated: ${entry.data.deprecationReason}`}>Deprecated</small>}
+              <button type="button" aria-pressed="false" aria-label={`Open ${entry.data.title} in the side panel`} data-element-open={entry.id}>Open</button>
             </div>
           </header>
           <div class="element-reference__specimen">
@@ -111,6 +117,7 @@ const referenceState = (entry: (typeof entries)[number]) => deriveElementReferen
       ))}
       <p class="element-reference__empty" hidden data-element-empty>No Element Guidance matches this search.</p>
     </div>
+    <ElementPanel />
   </div>
 </main>
 
@@ -122,8 +129,13 @@ const referenceState = (entry: (typeof entries)[number]) => deriveElementReferen
  const emptyState = elementReference?.querySelector<HTMLElement>("[data-element-empty]");
   const resultStatus = elementReference?.querySelector<HTMLElement>("[data-element-result-status]");
 
+  const gallery = elementReference?.querySelector<HTMLElement>("[data-element-gallery]");
+  const allElementsTitle = elementReference?.querySelector<HTMLElement>("[data-element-all-title]");
+
   const filterElements = () => {
     const query = elementSearch?.value.trim().toLowerCase() ?? "";
+    if (gallery) gallery.hidden = query !== "";
+    if (allElementsTitle) allElementsTitle.hidden = query !== "";
     let visibleEntries = 0;
     elementEntries.forEach((entry) => {
       const matches = !query || (entry.dataset.elementSearchValue ?? "").includes(query);
@@ -149,12 +161,6 @@ const referenceState = (entry: (typeof entries)[number]) => deriveElementReferen
     elementSearch.value = "";
     filterElements();
   });
-  elementReference?.querySelectorAll<HTMLButtonElement>("[data-open-element-dialog]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const dialog = document.getElementById(button.dataset.openElementDialog ?? "") as HTMLDialogElement | null;
-      dialog?.showModal();
-    });
-  });
 </script>
 
 <style>
@@ -165,6 +171,12 @@ const referenceState = (entry: (typeof entries)[number]) => deriveElementReferen
   .element-reference__hero h1 { margin:.35rem 0; font-size:clamp(2.5rem,5vw,5rem); letter-spacing:-.055em; line-height:.95; }
   .element-reference__hero p { max-width:62ch; margin:0; color:#697386; }
   .element-reference__layout { display:grid; grid-template-columns:14rem minmax(0,1fr); gap:2rem; }
+  .element-reference__layout[data-panel-open] { grid-template-columns:14rem minmax(0,1fr) 24rem; }
+  .element-reference__all { margin:2rem 0 0; color:#111827; font:750 1.75rem/1.15 Inter,system-ui,sans-serif; letter-spacing:-.02em; }
+  .element-reference__all[hidden] { display:none; }
+  .element-reference__entry button[data-element-open] { display:inline-flex; align-items:center; min-height:2.75rem; margin:0; border:1px solid #d9dee7; border-radius:.5rem; padding:.25rem .75rem; background:white; box-shadow:none; color:#111827; font:600 .875rem/1.3 Inter,system-ui,sans-serif; cursor:pointer; }
+  .element-reference__entry button[data-element-open][aria-pressed="true"] { border-color:#111827; background:#111827; color:white; }
+  .element-reference__entry button[data-element-open]:focus-visible { outline:2px solid var(--semantic-focus,var(--primary)); outline-offset:2px; }
   .element-reference__index { position:sticky; top:1rem; align-self:start; display:grid; gap:1rem; }
   .element-reference__search { display:flex; align-items:center; gap:.5rem; min-height:2.65rem; border:1px solid #d9dee7; border-radius:var(--radius-m); padding:0 .75rem; background:white; color:#697386; }
   .element-reference__search:focus-within { border-color:var(--semantic-focus,var(--primary)); box-shadow:0 0 0 3px color-mix(in srgb,var(--semantic-focus,var(--primary)) 18%,transparent); }
@@ -202,5 +214,6 @@ const referenceState = (entry: (typeof entries)[number]) => deriveElementReferen
   .element-reference__source { grid-column:1/-1; justify-self:start; color:var(--semantic-action,var(--primary)); font-size:.72rem; font-weight:750; }
   .element-reference__empty { border:1px dashed #cbd5e1; border-radius:var(--radius-m); padding:3rem 1.5rem; color:#697386; text-align:center; }
   @container tool-preview (max-width:1000px){.element-reference__guidance{grid-template-columns:1fr}.element-reference__guidance pre{grid-column:auto}}
-  @container tool-preview (max-width:720px){.element-reference{padding:1rem}.element-reference__layout{grid-template-columns:1fr}.element-reference__index{position:static}.element-reference__index nav{grid-template-columns:repeat(2,minmax(0,1fr))}.element-reference__entry>header{align-items:flex-start;flex-direction:column}.element-reference__entry>header>div:last-child{align-items:flex-start}}
+  @container tool-preview (max-width:1240px){.element-reference__layout[data-panel-open]{grid-template-columns:minmax(0,1fr) 22rem}.element-reference__layout[data-panel-open] > .element-reference__index{display:none}}
+  @container tool-preview (max-width:720px){.element-reference__layout[data-panel-open]{grid-template-columns:minmax(0,1fr)}.element-reference__layout[data-panel-open] > .element-reference__content{grid-row:1;grid-column:1;padding-bottom:55dvh}.element-reference__layout[data-panel-open] > :global([data-element-panel]){grid-row:1;grid-column:1;z-index:1}.element-reference{padding:1rem}.element-reference__layout{grid-template-columns:1fr}.element-reference__index{position:static}.element-reference__index nav{grid-template-columns:repeat(2,minmax(0,1fr))}.element-reference__entry>header{align-items:flex-start;flex-direction:column}.element-reference__entry>header>div:last-child{align-items:flex-start}}
 </style>

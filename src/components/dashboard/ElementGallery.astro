@@ -1,0 +1,123 @@
+---
+import { Moon } from "@lucide/astro";
+import { elementFamilies, elementIdsIn } from "../../framework/element-families";
+
+type GalleryElement = { id: string; title: string; unfinished: boolean };
+const { elements } = Astro.props as { elements: GalleryElement[] };
+
+const elementsById = new Map(elements.map((element) => [element.id, element]));
+const families = elementFamilies.map((family) => ({
+  ...family,
+  inCombination: elementIdsIn(family.html, (id) => elementsById.has(id)).map((id) => elementsById.get(id)!),
+}));
+
+// A Draft's styles only reach its own labelled wrapper, so a combination gets one wrapper per Draft.
+const withDraftStyles = (html: string, drafts: GalleryElement[]) => drafts.reduce(
+  (inner, { id }) => `<div data-framework-draft-specimen="${id}">${inner}</div>`,
+  html,
+);
+---
+
+<section class="element-gallery" aria-label="Element families" data-element-gallery>
+  <div class="element-gallery__toolbar">
+    <nav aria-label="Element families">
+      {families.map((family) => <a href={`#family-${family.id}`}>{family.name}</a>)}
+    </nav>
+    <button type="button" aria-pressed="false" data-gallery-dark><Moon size={16} aria-hidden="true" />Dark</button>
+  </div>
+  <p class="element-gallery__dark-note" hidden data-gallery-dark-note>These dark colors are a first try. They are not part of the exported Framework.</p>
+
+  {families.map((family) => (
+    <section id={`family-${family.id}`} class="element-gallery__family" aria-labelledby={`family-${family.id}-title`}>
+      <h2 id={`family-${family.id}-title`}>{family.name}</h2>
+      <div class="element-gallery__example" data-gallery-example>
+        <h3>{family.combination}</h3>
+        <div class="element-gallery__stage" data-gallery-stage set:html={withDraftStyles(family.html, family.inCombination.filter(({ unfinished }) => unfinished))} />
+        <div class="element-gallery__names" role="group" aria-label="Elements in this example">
+          {family.inCombination.map((element) => (
+            <button type="button" aria-pressed="false" data-element-open={element.id}>
+              {element.title}{element.unfinished && <small>Unfinished</small>}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div class="element-gallery__singles">
+        {family.specimens.map((specimen) => {
+          const element = elementsById.get(specimen.id)!;
+          return (
+            <div class="element-gallery__example" data-gallery-example>
+              <div class="element-gallery__stage" data-gallery-stage set:html={withDraftStyles(specimen.html, element.unfinished ? [element] : [])} />
+              <div class="element-gallery__names">
+                <button type="button" aria-pressed="false" data-element-open={element.id}>
+                  {specimen.label ?? element.title}{element.unfinished && <small>Unfinished</small>}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  ))}
+</section>
+
+<script>
+  const gallery = document.querySelector<HTMLElement>("[data-element-gallery]");
+  const darkSwitch = gallery?.querySelector<HTMLButtonElement>("[data-gallery-dark]");
+  const darkNote = gallery?.querySelector<HTMLElement>("[data-gallery-dark-note]");
+
+  darkSwitch?.addEventListener("click", () => {
+    const dark = darkSwitch.getAttribute("aria-pressed") !== "true";
+    darkSwitch.setAttribute("aria-pressed", String(dark));
+    gallery?.toggleAttribute("data-dark", dark);
+    if (darkNote) darkNote.hidden = !dark;
+  });
+
+  // Specimens are for looking at: their links and forms must not leave the page.
+  gallery?.addEventListener("submit", (event) => event.preventDefault());
+  gallery?.addEventListener("click", (event) => {
+    const target = event.target as Element;
+    if (target.closest("[data-gallery-stage]") && target.closest("a")) event.preventDefault();
+  });
+</script>
+
+<style>
+  .element-gallery { display: grid; gap: 4rem; min-inline-size: 0; }
+  .element-gallery[hidden] { display: none; }
+  .element-gallery__toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+  .element-gallery__toolbar nav { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+  .element-gallery__toolbar a { display: inline-flex; align-items: center; min-block-size: 2.75rem; color: #374151; font-size: .875rem; font-weight: 650; text-decoration: none; }
+  .element-gallery__toolbar a:focus-visible, .element-gallery button:focus-visible { outline: 2px solid var(--semantic-focus, var(--primary)); outline-offset: 2px; }
+  .element-gallery__dark-note { margin: -3rem 0 -2rem; color: #5b6475; font-size: .875rem; }
+
+  /* The Framework styles every button, so the page's own controls set each property it touches. */
+  .element-gallery__toolbar button, .element-gallery__names button {
+    display: inline-flex; align-items: center; gap: .5rem; inline-size: auto; min-block-size: 2.75rem; margin: 0;
+    border: 1px solid #d9dee7; border-radius: .5rem; padding: .25rem .75rem;
+    background: white; box-shadow: none; color: #111827; font: 600 .875rem/1.3 Inter, system-ui, sans-serif; letter-spacing: normal; text-transform: none; cursor: pointer;
+  }
+  .element-gallery__toolbar button[aria-pressed="true"], .element-gallery__names button[aria-pressed="true"] { border-color: #111827; background: #111827; color: white; }
+  .element-gallery__toolbar button:active, .element-gallery__names button:active { border-color: #111827; }
+  @media (hover: hover) and (pointer: fine) {
+    .element-gallery__toolbar a:hover { color: var(--semantic-action, var(--primary)); }
+    .element-gallery__toolbar button:hover, .element-gallery__names button:hover { border-color: #697386; }
+  }
+
+  .element-gallery__family { display: grid; gap: 1rem; min-inline-size: 0; scroll-margin-block-start: 1rem; }
+  .element-gallery__family > h2 { margin: 0; color: #111827; font: 750 1.75rem/1.15 Inter, system-ui, sans-serif; letter-spacing: -.02em; }
+  .element-gallery__example { display: grid; gap: .75rem; align-content: start; min-inline-size: 0; }
+  .element-gallery__example > h3 { margin: 0; color: #5b6475; font: 500 1rem/1.4 Inter, system-ui, sans-serif; letter-spacing: normal; }
+  .element-gallery__names { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .element-gallery__names small { border-radius: .25rem; padding: .125rem .375rem; background: oklch(93% .07 85); color: oklch(38% .08 70); font-size: .8125rem; font-weight: 600; }
+  .element-gallery__singles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr)); gap: 2rem 1rem; }
+  .element-gallery__singles .element-gallery__example { grid-template-rows: 1fr auto; align-content: stretch; }
+
+  .element-gallery__stage {
+    min-inline-size: 0; overflow: auto; border: 1px solid #d9dee7; border-radius: .75rem; padding: clamp(1rem, 4cqi, 2rem);
+    background: var(--semantic-surface, white); color: var(--semantic-text, #111827); font-family: system-ui, sans-serif;
+  }
+  .element-gallery[data-dark] .element-gallery__stage {
+    --semantic-primary: #93b4ff; --semantic-action: #93b4ff; --semantic-surface: #151b2b; --semantic-text: #e8ecf6; --semantic-border: #3b4a73; --semantic-focus: #b3caff;
+    color-scheme: dark;
+  }
+  .element-gallery__stage :global([data-gallery-picked]) { outline: 2px solid var(--semantic-focus, var(--primary)); outline-offset: 3px; }
+</style>
