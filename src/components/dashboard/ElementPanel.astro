@@ -120,6 +120,7 @@ import { X } from "@lucide/astro";
     part("close").addEventListener("click", closePanel);
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Escape" || event.defaultPrevented || !shownElement) return;
+      if (event.target instanceof HTMLTextAreaElement && panel.contains(event.target)) return; // Escape closes suggestions there.
       if (panel.contains(document.activeElement) || layout.contains(document.activeElement)) closePanel();
     });
   }
@@ -128,7 +129,7 @@ import { X } from "@lucide/astro";
 <style>
   .element-panel {
     --ink: #111827; --muted: #5b6475; --accent: var(--semantic-action, var(--primary)); --line: #d9dee7;
-    position: sticky; inset-block-start: 1rem; align-self: start; box-sizing: border-box; display: grid; gap: 1rem; min-inline-size: 0;
+    position: sticky; inset-block-start: 1rem; inset-inline-end: 1rem; align-self: start; box-sizing: border-box; display: grid; gap: 1rem; inline-size: 24rem; max-inline-size: min(100%, calc(100vw - 2rem));
     max-block-size: calc(100dvh - 8rem); overflow: auto; overscroll-behavior: contain;
     border: 1px solid var(--line); border-radius: .75rem; padding: 1rem; background: white; color: var(--ink); font: 400 .875rem/1.5 Inter, system-ui, sans-serif;
   }
@@ -144,22 +145,23 @@ import { X } from "@lucide/astro";
   .element-panel > header button:active { background: #e2e8f0; }
   .element-panel :is(button, a):focus-visible { outline: 2px solid var(--semantic-focus, var(--primary)); outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) { .element-panel > header button:hover { background: #f1f5f9; } }
-  .element-panel > p { margin: 0; color: var(--muted); }
+  .element-panel > p { margin: 0; font-size: inherit; line-height: inherit; color: var(--muted); }
   .element-panel > a { display: inline-flex; align-items: center; justify-self: start; min-block-size: 2.75rem; color: var(--accent); font-weight: 650; }
 
   /* The editor is drawn for the narrow Settings bar. The panel has room for readable text. */
-  .element-panel :global(.elements-editor__settings :is(strong, button, span, select, p, legend, label, div)) { font-size: .8125rem; }
-  .element-panel :global(.elements-editor__settings > p) { margin: 0; color: var(--muted); }
-  .element-panel :global(.elements-editor__treatment > header > button) { min-block-size: 2.75rem; }
-  .element-panel :global(.elements-editor__state-picker select) { block-size: 2.75rem; }
-  .element-panel :global(.treatment-css-editor__selector code), .element-panel :global(.treatment-css-editor__brace) { font-size: .8125rem; }
-  .element-panel :global(.code-editor-surface[data-code-editor-variant="compact"]) { font-size: .8125rem; }
-  .element-panel :global(.code-editor-surface :is(span, div, code, pre)) { font-size: inherit; }
+  .element-panel.element-panel.element-panel :global(.elements-editor__settings :is(strong, button, span, select, p, legend, label, div)) { font-size: .8125rem; }
+  .element-panel.element-panel.element-panel :global(.elements-editor__settings > p) { margin: 0; color: var(--muted); }
+  .element-panel.element-panel.element-panel :global(.elements-editor__treatment > header > button) { min-block-size: 2.75rem; }
+  .element-panel.element-panel.element-panel :global(.elements-editor__state-picker select) { block-size: 2.75rem; }
+  .element-panel.element-panel.element-panel :global(.treatment-css-editor__selector code), .element-panel.element-panel :global(.treatment-css-editor__brace) { font-size: .8125rem; }
+  .element-panel.element-panel.element-panel :global(.code-editor-surface[data-code-editor-variant="compact"]) { font-size: .8125rem; }
+  .element-panel.element-panel.element-panel :global(.code-editor-surface :is(span, div, code, pre)) { font-size: inherit; }
 
-  .element-panel :global(.element-reference__guidance) { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem 0 0; background: transparent; }
-  .element-panel :global(.element-reference__guidance :is(p, li, strong, a)) { font-size: .8125rem; }
+  .element-panel.element-panel.element-panel :global(.element-reference__guidance) { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem 0 0; background: transparent; }
+  .element-panel.element-panel.element-panel :global(.element-reference__guidance :is(p, li, strong, a)) { font-size: .8125rem; }
 
+  @container tool-preview (max-width: 1240px) { .element-panel { inline-size: 22rem; } }
   @container tool-preview (max-width: 720px) {
-    .element-panel { inset-block: auto 0; align-self: end; max-block-size: 55dvh; border-end-start-radius: 0; border-end-end-radius: 0; box-shadow: 0 -1rem 2rem -1rem rgb(15 23 42 / .3); }
+    .element-panel { inset-block: auto 0; inset-inline-end: 0; inline-size: 100%; align-self: end; max-block-size: 55dvh; border-end-start-radius: 0; border-end-end-radius: 0; box-shadow: 0 -1rem 2rem -1rem rgb(15 23 42 / .3); }
   }
 </style>

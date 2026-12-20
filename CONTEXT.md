@@ -93,9 +93,13 @@ _Avoid_: Broken style, missing element
 The browser-compatibility classification for an HTML element or feature, recorded independently from Element Guidance maturity. `widely-available` means the feature may be considered for global CSS coverage; it does not activate Draft Element Guidance or establish a Default Treatment.
 _Avoid_: Treatment Version, guidance status, review status
 
-**Element Reference**:
-The searchable, deep-linkable Preview that presents semantic elements by intent and shows their current Element Guidance and lifecycle.
-_Avoid_: Component library, HTML dump
+**Element Overview**:
+The searchable, deep-linkable Preview that shows semantic elements as a gallery of Element Families. Each family starts with one realistic combination, followed by its single elements. Choosing an element opens a side panel with its Element Guidance, lifecycle and Treatment editor.
+_Avoid_: Element Reference, component library, HTML dump
+
+**Element Family**:
+A group of elements that people see together, such as form fields or actions. A family orders the Element Overview; it has no effect on exports.
+_Avoid_: Component, pattern
 
 **Context Document**:
 The portable, framework-agnostic document an AI receives before generating an interface. It combines the person's Framework preferences, guidance, constraints, and examples without requiring the visualization app or a specific rendering technology.
@@ -211,7 +215,7 @@ _Avoid_: Final website, template
 
 **Developer**: "It keeps its Native Fallback until you define a Default Treatment for it."
 
-**Designer**: "Is the Element Reference what the AI consumes?"
+**Designer**: "Is the Element Overview what the AI consumes?"
 
 **Developer**: "No. It visualizes the same guidance assembled into the Context Export, which remains portable across implementation technologies."
 

@@ -22,7 +22,7 @@ The main preview surface uses an address-like control for internal reference vie
 
 - `techies.local/framework/design-system` — Primitives, Semantic Roles, accessibility evidence, and generated values.
 - `techies.local/framework/homepage` — realistic homepage Preview proving that Framework values compose into coherent reusable sections.
-- `techies.local/framework/elements` — searchable Element Reference generated from typed Markdown guidance and current Treatment evidence.
+- `techies.local/framework/elements` — searchable Element Overview generated from typed Markdown guidance and current Treatment evidence.
 
 The address control is the production navigation mechanism for these views. Prototype switchers appear only during explicit Explorations and are removed after Promotion.
 

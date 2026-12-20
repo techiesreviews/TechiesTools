@@ -159,6 +159,9 @@ const dataAttribute = { [textareaDataAttribute]: "" };
   .code-editor-surface__lines { overflow:hidden; border-inline-end:1px solid #e5e7eb; padding:10px 9px var(--code-editor-bottom-space,24px) 0; background:#fafafa; color:#8a93a2; text-align:end; user-select:none; }
   .code-editor-surface__stage { position:relative; min-inline-size:0; min-block-size:0; overflow:hidden; }
   .code-editor-surface__syntax,.code-editor-surface__caret,.code-editor-surface textarea { position:absolute; inset:0; inline-size:100%; block-size:100%; }
+  /* The editor can sit inside the Framework preview, where the user's own pre and code styles would cover the text. */
+  .code-editor-surface__syntax,.code-editor-surface__caret { border:0; border-radius:0; background:transparent; color:inherit; }
+  .code-editor-surface__lines code,.code-editor-surface__syntax code { border:0; padding:0; background:transparent; color:inherit; }
   .code-editor-surface__syntax,.code-editor-surface__caret { overflow:hidden; padding:10px 12px var(--code-editor-bottom-space,24px); pointer-events:none; }
   .code-editor-surface textarea { z-index:1; box-sizing:border-box; resize:none; overflow:auto; border:0; border-radius:0; padding:10px 12px var(--code-editor-bottom-space,24px); background:transparent; color:transparent; caret-color:#111827; outline:0; font:inherit; line-height:inherit; white-space:pre; overflow-wrap:normal; word-break:normal; tab-size:2; -webkit-text-fill-color:transparent; }
   .code-editor-surface[data-code-editor-wrap="true"] .code-editor-surface__syntax,.code-editor-surface[data-code-editor-wrap="true"] .code-editor-surface__caret,.code-editor-surface[data-code-editor-wrap="true"] textarea { white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; }

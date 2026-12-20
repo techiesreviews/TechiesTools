@@ -46,7 +46,7 @@ This order teaches intent before tag choice. Alphabetical lookup may exist as a 
 
 ## Version-one Element inventory
 
-The complete inventory is visible in Element Reference, but visibility does not mean a preference is Active. Current lifecycle is derived from each source entry: Actions, reviewed Typography, Forms, Lists, Structure `address`, intrinsic Data table/cell treatments, and image/figure Media treatments supply stable Treatments; remaining entries retain `0.0.0`. The exact current counts live in the Element standards audit. Reference-card spacing is app chrome, not Element Guidance.
+The complete inventory is visible in the Element Overview, but visibility does not mean a preference is Active. Current lifecycle is derived from each source entry: Actions, reviewed Typography, Forms, Lists, Structure `address`, intrinsic Data table/cell treatments, and image/figure Media treatments supply stable Treatments; remaining entries retain `0.0.0`. The exact current counts live in the Element standards audit. Reference-card spacing is app chrome, not Element Guidance.
 
 - **Structure:** `header`, `nav`, `main`, `section`, `article`, `aside`, `footer`, `address`, `search`.
 - **Typography:** `h1`–`h6`, `p`, `strong`, `em`, `small`, `mark`, `abbr`, `time`, `blockquote`, `q`, `cite`, `code`, `pre`, `kbd`, `hr`.
@@ -73,17 +73,17 @@ Canvas, embedded browsing/plugin content, image maps, specialist ruby/bidirectio
 
 Each subentry documents purpose, suitable data, validation, `autocomplete` and `inputmode` guidance where relevant, accessibility behavior, current browser behavior, and Native Fallback limitations. Shared rules remain in the parent entry to avoid duplication.
 
-## Element Reference route
+## Element Overview route
 
 Element Guidance is presented at `techies.local/framework/elements` as one searchable overview with sticky intent-group navigation. Every listed element has a stable fragment identifier, such as `techies.local/framework/elements#button`, so agents and people can link directly to its guidance. Separate routes should be introduced only when the overview becomes materially difficult to navigate.
 
 ## Editing model
 
-The first Element Reference is read-only. It renders current Framework values and stored guidance but does not edit guidance inline. Framework configuration remains in the Settings bar; inline guidance editing is deferred unless a demonstrated workflow requires it.
+Choosing an element in the Element Overview opens a side panel. The panel shows the stored guidance and holds the same Treatment editor that the other Framework pages keep in the Settings bar, so Treatment CSS can be edited next to the result. Guidance text stays read-only there; inline guidance editing is deferred unless a demonstrated workflow requires it. Primitives and Semantic Tokens remain in the Settings bar, and changes to them update the gallery at once.
 
 ## Source and export relationship
 
-Element Guidance is authored as typed Markdown content, one file per listed element. The Element Reference renders these sources for human evaluation. Context Export includes only Active Treatments as positive visual guidance. A Native entry may contribute explicit decision-helpful `contextGuidance` in the separately labeled Native Element Decisions section, but it emits no CSS and never becomes a visual preference. The visualization is not itself the source of truth.
+Element Guidance is authored as typed Markdown content, one file per listed element. The Element Overview renders these sources for human evaluation. Context Export includes only Active Treatments as positive visual guidance. A Native entry may contribute explicit decision-helpful `contextGuidance` in the separately labeled Native Element Decisions section, but it emits no CSS and never becomes a visual preference. The visualization is not itself the source of truth.
 
 Active and Draft Treatment modules lock each rule's selector and braces. Inside that boundary, the CSS source accepts any syntactically contained declarations, including properties and values beyond the starter Treatment metadata; browser CSS support determines their effect. Treatment Definitions provide starter declarations, autocomplete priorities, specimens, and contrast-check metadata; they are not an editing allowlist or value validator. Unclosed or escaped syntax remains saved as a draft while Preview and export retain the last valid compilation. External-resource functions remain blocked because Framework CSS must be portable and self-contained.
 
@@ -95,7 +95,9 @@ When producing or revising Element Guidance, verify semantics and implementation
 
 Routine generation may use established Element Guidance without repeating all research. New, uncertain, compatibility-sensitive, or high-impact behavior requires live verification, and completed interfaces receive a final standards audit.
 
-## Promoted Element Reference
+## Promoted Element Overview
+
+ADR 0021 replaced the Guided Gallery described below with the gallery of Element Families. The text below records the earlier Exploration.
 
 The completed Exploration answered: **Which read-only reference structure best helps a person understand and evaluate the exact context an AI receives?**
 
