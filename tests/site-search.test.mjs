@@ -29,7 +29,7 @@ test("site search ranks title matches first and needs every word to match", () =
   assert.equal(titles("script")[0], "Script editor");
   assert.equal(titles("glass")[0], "Glass card");
   assert.equal(titles("apps")[0], "All apps");
-  assert.ok(titles("element reference").includes("Element reference"));
+  assert.ok(titles("element overview").includes("Element overview"));
   assert.ok(titles("teleprompter").includes("Prompter"), "matches hidden keywords such as the app kind");
   assert.ok(titles("privacy").includes("Security and privacy"));
   assert.deepEqual(titles("prompter zzzz"), []);

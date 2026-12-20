@@ -1,0 +1,165 @@
+---
+import { X } from "@lucide/astro";
+---
+
+<aside class="element-panel" aria-labelledby="element-panel-title" hidden data-element-panel>
+  <header>
+    <h2 id="element-panel-title" tabindex="-1" data-element-panel-title></h2>
+    <small data-element-panel-state></small>
+    <button type="button" aria-label="Close" data-element-panel-close><X size={18} aria-hidden="true" /></button>
+  </header>
+  <p data-element-panel-purpose></p>
+  <div data-element-panel-style></div>
+  <div data-element-panel-guidance></div>
+  <a data-element-panel-link>Full guidance and AI text</a>
+</aside>
+
+<script>
+  type ElementUiState = { selectedElement: string | null; treatmentRule: string | null };
+  const panel = document.querySelector<HTMLElement>("[data-element-panel]");
+  const layout = panel?.parentElement;
+  const elementsEditor = document.querySelector<HTMLElement>("[data-elements-editor]");
+  const styleSettings = document.querySelector<HTMLElement>("[data-element-settings]");
+
+  if (panel && layout && elementsEditor && styleSettings) {
+    const part = (name: string) => panel.querySelector<HTMLElement>(`[data-element-panel-${name}]`)!;
+    const stateLabels: Record<string, string> = { active: "Framework style", draft: "Unfinished", native: "Browser look" };
+    const referenceEntry = (id: string) => {
+      const entry = document.getElementById(id);
+      return entry?.matches("[data-element-entry]") ? entry : null;
+    };
+    const elementIdOf = (node: Element) => {
+      const tag = node.localName;
+      const id = node instanceof HTMLInputElement ? `input-${node.type}` : tag;
+      return referenceEntry(id) ? id : null;
+    };
+    const entryTitle = (entry: HTMLElement) => entry.querySelector("h2")?.textContent ?? "";
+
+    let shownElement: string | null = null;
+    let opener: HTMLElement | null = null;
+
+    // The Settings bar owns this editor. Here it sits beside the Element it changes.
+    part("style").append(styleSettings);
+
+    const markPicked = (node: Element | null) => {
+      layout.querySelectorAll("[data-gallery-picked]").forEach((picked) => picked.removeAttribute("data-gallery-picked"));
+      node?.setAttribute("data-gallery-picked", "");
+    };
+
+    const showElement = (id: string | null) => {
+      const entry = id ? referenceEntry(id) : null;
+      shownElement = entry ? id : null;
+      panel.hidden = !entry;
+      layout.toggleAttribute("data-panel-open", Boolean(entry));
+      layout.querySelectorAll<HTMLButtonElement>("[data-element-open]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.elementOpen === shownElement)));
+      if (!entry) return markPicked(null);
+
+      const state = entry.dataset.lifecycle ?? "";
+      part("title").textContent = entryTitle(entry);
+      part("state").textContent = stateLabels[state] ?? state;
+      part("state").dataset.lifecycle = state;
+      part("purpose").textContent = entry.querySelector("header p")?.textContent ?? "";
+      const guidance = entry.querySelector(".element-reference__guidance")?.cloneNode(true) as HTMLElement | undefined;
+      guidance?.querySelector("pre")?.remove();
+      part("guidance").replaceChildren(...(guidance ? [guidance] : []));
+      (part("link") as HTMLAnchorElement).href = `#${id}`;
+      panel.scrollTop = 0;
+    };
+
+    // Picking goes through the Settings bar's own picker, so both always show the same Element.
+    const pickElement = (id: string) => elementsEditor.dispatchEvent(new CustomEvent("framework-combobox:select", {
+      detail: { id: "element-picker", value: id, label: entryTitle(referenceEntry(id)!) },
+    }));
+
+    const closePanel = () => {
+      const detail: ElementUiState = { selectedElement: null, treatmentRule: null };
+      window.dispatchEvent(new CustomEvent("framework-elements:apply-ui-state", { detail }));
+      window.dispatchEvent(new CustomEvent("framework-elements:state-change", { detail }));
+      if (opener?.isConnected) opener.focus();
+      opener = null;
+    };
+
+    const followSelection = (event: Event) => {
+      const { selectedElement } = (event as CustomEvent<ElementUiState>).detail;
+      if (selectedElement !== shownElement) showElement(selectedElement);
+    };
+    window.addEventListener("framework-elements:state-change", followSelection);
+    window.addEventListener("framework-elements:apply-ui-state", followSelection);
+
+    let labelledControl: Element | null = null;
+    layout.addEventListener("click", (event) => {
+      const target = event.target as Element;
+      const button = target.closest<HTMLButtonElement>("[data-element-open]");
+      if (button) {
+        const id = button.dataset.elementOpen!;
+        if (id === shownElement) return closePanel();
+        pickElement(id);
+        const stage = button.closest("[data-gallery-example]")?.querySelector("[data-gallery-stage]");
+        markPicked(Array.from(stage?.querySelectorAll("*") ?? []).find((node) => elementIdOf(node) === id) ?? null);
+        opener = button;
+        part("title").focus({ preventScroll: true });
+        button.scrollIntoView({ block: "nearest" });
+        return;
+      }
+
+      const stage = target.closest("[data-gallery-stage]");
+      if (!stage) return;
+      // A click on a label also clicks its control. Keep the label the person pointed at.
+      if (target === labelledControl) { labelledControl = null; return; }
+      const label = target.closest("label");
+      labelledControl = label?.control && label.control !== target ? label.control : null;
+      let node: Element | null = target;
+      while (node && node !== stage && !elementIdOf(node)) node = node.parentElement;
+      if (!node || node === stage) return;
+      pickElement(elementIdOf(node)!);
+      markPicked(node);
+      opener = null;
+      node.scrollIntoView({ block: "nearest" });
+    });
+
+    part("close").addEventListener("click", closePanel);
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || event.defaultPrevented || !shownElement) return;
+      if (panel.contains(document.activeElement) || layout.contains(document.activeElement)) closePanel();
+    });
+  }
+</script>
+
+<style>
+  .element-panel {
+    --ink: #111827; --muted: #5b6475; --accent: var(--semantic-action, var(--primary)); --line: #d9dee7;
+    position: sticky; inset-block-start: 1rem; align-self: start; box-sizing: border-box; display: grid; gap: 1rem; min-inline-size: 0;
+    max-block-size: calc(100dvh - 8rem); overflow: auto; overscroll-behavior: contain;
+    border: 1px solid var(--line); border-radius: .75rem; padding: 1rem; background: white; color: var(--ink); font: 400 .875rem/1.5 Inter, system-ui, sans-serif;
+  }
+  .element-panel[hidden] { display: none; }
+  .element-panel > header { display: flex; align-items: center; gap: .5rem; }
+  .element-panel > header h2 { margin: 0; color: var(--ink); font: 750 1.25rem/1.2 Inter, system-ui, sans-serif; letter-spacing: normal; outline: 0; }
+  .element-panel > header small { border-radius: .25rem; padding: .125rem .375rem; background: #e2e8f0; color: #334155; font-size: .8125rem; font-weight: 600; }
+  .element-panel > header small[data-lifecycle="draft"] { background: oklch(93% .07 85); color: oklch(38% .08 70); }
+  .element-panel > header button {
+    display: grid; place-items: center; flex: none; inline-size: 2.75rem; block-size: 2.75rem; min-block-size: 0; margin: 0; margin-inline-start: auto;
+    border: 0; border-radius: .5rem; padding: 0; background: transparent; box-shadow: none; color: var(--ink); cursor: pointer;
+  }
+  .element-panel > header button:active { background: #e2e8f0; }
+  .element-panel :is(button, a):focus-visible { outline: 2px solid var(--semantic-focus, var(--primary)); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) { .element-panel > header button:hover { background: #f1f5f9; } }
+  .element-panel > p { margin: 0; color: var(--muted); }
+  .element-panel > a { display: inline-flex; align-items: center; justify-self: start; min-block-size: 2.75rem; color: var(--accent); font-weight: 650; }
+
+  /* The editor is drawn for the narrow Settings bar. The panel has room for readable text. */
+  .element-panel :global(.elements-editor__settings :is(strong, button, span, select, p, legend, label, div)) { font-size: .8125rem; }
+  .element-panel :global(.elements-editor__settings > p) { margin: 0; color: var(--muted); }
+  .element-panel :global(.elements-editor__treatment > header > button) { min-block-size: 2.75rem; }
+  .element-panel :global(.elements-editor__state-picker select) { block-size: 2.75rem; }
+  .element-panel :global(.treatment-css-editor__selector code), .element-panel :global(.treatment-css-editor__brace) { font-size: .8125rem; }
+  .element-panel :global(.code-editor-surface[data-code-editor-variant="compact"]) { font-size: .8125rem; }
+  .element-panel :global(.code-editor-surface :is(span, div, code, pre)) { font-size: inherit; }
+
+  .element-panel :global(.element-reference__guidance) { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem 0 0; background: transparent; }
+  .element-panel :global(.element-reference__guidance :is(p, li, strong, a)) { font-size: .8125rem; }
+
+  @container tool-preview (max-width: 720px) {
+    .element-panel { inset-block: auto 0; align-self: end; max-block-size: 55dvh; border-end-start-radius: 0; border-end-end-radius: 0; box-shadow: 0 -1rem 2rem -1rem rgb(15 23 42 / .3); }
+  }
+</style>

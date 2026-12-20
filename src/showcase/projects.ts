@@ -95,7 +95,7 @@ export const showcaseApps: readonly ShowcaseApp[] = [
     links: [
       { label: "Design system", href: canonicalFrameworkRoute("design-system")!.path },
       { label: "Homepage preview", href: canonicalFrameworkRoute("homepage")!.path },
-      { label: "Element reference", href: canonicalFrameworkRoute("elements")!.path },
+      { label: "Element overview", href: canonicalFrameworkRoute("elements")!.path },
     ],
     address: "techies.tools",
     repository: siteRepository,

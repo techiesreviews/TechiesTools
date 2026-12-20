@@ -27,7 +27,7 @@ export const frameworkRoutes: readonly FrameworkRoute[] = [
     key: "elements",
     path: "/framework/elements",
     variant: "E",
-    title: "Element Reference | Techies Framework",
+    title: "Element Overview | Techies Framework",
     description: "Searchable Element Guidance with semantic HTML, treatment evidence, and accessibility expectations.",
   },
 ];
