@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Element Overview prototype</title>
+<meta name="claude:search" content="Throwaway prototype of an Element Overview for a CSS framework. Three layouts show text, lists, buttons, forms, media and tables in the framework's own styles, with a side panel for guidance and CSS, and a light and dark switch.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono&display=swap">
+<style>
+:root { color-scheme: light; --bg: oklch(97.6% .006 265); --card: oklch(100% none none); --ink: oklch(25% .03 265); --soft: oklch(47% .03 265); --line: oklch(89% .015 265); --accent: oklch(54.6% .215 262.9); --note: oklch(93% .07 85); --note-ink: oklch(38% .08 70); }
+:root[data-look="dark"] { color-scheme: dark; --bg: oklch(18% .02 265); --card: oklch(23% .025 265); --ink: oklch(94% .01 265); --soft: oklch(74% .025 265); --line: oklch(36% .03 265); --accent: oklch(74% .13 262.9); --note: oklch(38% .07 75); --note-ink: oklch(93% .06 85); }
+html { overflow-x: clip; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 Inter, system-ui, sans-serif; padding-block-end: 7rem; }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+.top { position: sticky; inset-block-start: 0; z-index: 3; background: var(--bg); border-block-end: 1px solid var(--line); padding: .625rem clamp(1rem, 3vw, 2rem); display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+.top h1 { font-size: 1rem; font-weight: 600; margin-inline-end: auto; }
+.btn { min-block-size: 44px; padding-inline: .875rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); cursor: pointer; }
+.btn:active { background: var(--line); }
+.btn[aria-pressed="true"], .btn[aria-current="true"] { border-color: var(--accent); color: var(--accent); }
+.controls { flex-basis: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: .75rem 1.5rem; padding-block: .5rem; }
+.controls[hidden] { display: none; }
+.controls label { display: grid; gap: .25rem; font-size: .875rem; }
+.controls input { inline-size: 100%; min-block-size: 32px; accent-color: var(--accent); }
+main { max-inline-size: 84rem; margin-inline: auto; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 3vw, 2rem); }
+.family { scroll-margin-block-start: 5rem; }
+.family > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin-block-end: .875rem; }
+.family > header h2 { font-size: 1.375rem; font-weight: 600; }
+.soft { color: var(--soft); font-size: .875rem; }
+.stage { display: block; background: var(--stage); border: 1px solid var(--line); border-radius: .75rem; padding: clamp(1rem, 3vw, 2rem); overflow-x: auto; cursor: pointer; min-inline-size: 0; }
+.names { display: flex; flex-wrap: wrap; gap: .375rem; margin-block-start: .625rem; }
+.name { min-block-size: 44px; padding-inline: .75rem; border: 1px solid transparent; border-radius: .5rem; background: none; cursor: pointer; text-align: start; font-size: .875rem; font-weight: 500; display: inline-flex; align-items: center; gap: .5rem; }
+.name[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.draft { background: var(--note); color: var(--note-ink); border-radius: .25rem; padding: .0625rem .375rem; font-size: .8125rem; font-weight: 500; }
+@media (hover: hover) and (pointer: fine) { .name:hover, .btn:hover { border-color: var(--accent); } }
+/* A: gallery */
+.A .family + .family { margin-block-start: 4rem; }
+.A .singles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr)); gap: 1rem; margin-block-start: 1.5rem; }
+.A .single { display: grid; grid-template-rows: 1fr auto; min-inline-size: 0; }
+.A .single .stage { padding: 1rem; }
+/* B: one long sheet, names in the margin */
+.B .sheet { background: var(--stage); border: 1px solid var(--line); border-radius: .75rem; overflow: clip; }
+.B .family { padding: clamp(1rem, 4vw, 3rem); }
+.B .family + .family { border-block-start: 1px solid var(--line); }
+.B .stage { border: 0; border-radius: 0; padding: .5rem 0; background: none; }
+.B .row { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: .25rem 2rem; align-items: center; padding-block: .75rem; }
+.B .row .name { justify-self: start; margin-inline-start: -.75rem; }
+.B .singles { margin-block-start: 2rem; border-block-start: 1px dashed var(--line); }
+@media (max-width: 40rem) { .B .row { grid-template-columns: minmax(0, 1fr); } }
+/* C: one family at a time */
+.C .tabs { display: flex; gap: .375rem; overflow-x: auto; padding: 3px; margin-block-end: 1.5rem; }
+.C .tabs .btn { flex: none; }
+.C .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr)); gap: 2rem; align-items: start; }
+.C .singles { display: grid; gap: .75rem; }
+.C .single .stage { padding: .75rem 1rem; }
+/* side panel */
+.panel { position: fixed; inset-block: 0; inset-inline-end: 0; z-index: 5; inline-size: min(27rem, 100%); background: var(--card); border-inline-start: 1px solid var(--line); padding: 1.25rem 1.25rem 7rem; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 1.25rem; align-content: start; }
+.panel[hidden] { display: none; }
+.panel header { display: flex; gap: .75rem; align-items: center; }
+.panel header h2 { font-size: 1.25rem; font-weight: 600; }
+.panel header .btn { margin-inline-start: auto; }
+.panel h3 { font-size: .9375rem; font-weight: 600; margin-block-end: .375rem; }
+.panel ul { margin: 0; padding-inline-start: 1.125rem; display: grid; gap: .375rem; }
+.panel textarea { inline-size: 100%; min-block-size: 14rem; padding: .75rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--bg); font: 1rem/1.6 "Roboto Mono", ui-monospace, monospace; font-size: max(.8125rem, 13px); white-space: pre; overflow: auto; }
+@media (pointer: coarse) { .panel textarea { font-size: 1rem; } }
+@media (min-width: 64rem) { body.open main, body.open .top { margin-inline-end: 27rem; } }
+@media (max-width: 40rem) { .panel { inset-block-start: 35%; border-inline-start: 0; border-block-start: 1px solid var(--line); border-radius: 1rem 1rem 0 0; } body.open .bar { display: none; } }
+/* prototype bar */
+.bar { position: fixed; z-index: 6; inset-block-end: 1rem; inset-inline: 0; margin-inline: auto; inline-size: max-content; max-inline-size: calc(100% - 1rem); display: flex; align-items: center; gap: .25rem; padding: .375rem; border-radius: .75rem; background: oklch(24% .03 265); color: oklch(98% none none); box-shadow: 0 6px 24px oklch(0% none none / .3); }
+.bar button { min-inline-size: 44px; min-block-size: 44px; border: 0; border-radius: .5rem; background: none; cursor: pointer; padding-inline: .75rem; }
+.bar button[aria-pressed="true"] { background: oklch(54.6% .215 262.9); }
+.bar :focus-visible { outline-color: oklch(98% none none); }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Element Overview <span class="soft">prototype</span></h1>
+  <button class="btn" id="try" aria-expanded="false" aria-controls="controls">Change the basics</button>
+  <button class="btn" id="look" aria-pressed="false">Dark</button>
+  <div class="controls" id="controls" hidden>
+    <label><span>Spacing <output id="o-spacing">100%</output></span><input type="range" min="50" max="200" step="10" value="100" data-scale="spacing"></label>
+    <label><span>Text size <output id="o-typography">100%</output></span><input type="range" min="70" max="130" step="5" value="100" data-scale="typography"></label>
+    <label><span>Corners <output id="o-radius">100%</output></span><input type="range" min="0" max="300" step="25" value="100" data-scale="radius"></label>
+    <label>Main color<input type="color" value="#2563eb" id="color"></label>
+  </div>
+</div>
+<main id="main"></main>
+<aside class="panel" id="panel" aria-label="Element details" tabindex="-1" hidden></aside>
+<div class="bar" role="group" aria-label="Prototype layouts">
+  <button data-variant="A">A Gallery</button><button data-variant="B">B One sheet</button><button data-variant="C">C Per family</button>
+</div>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+const { elements, families, tokens } = JSON.parse(document.getElementById("data").textContent);
+const $ = (id) => document.getElementById(id);
+const state = { variant: new URLSearchParams(location.search).get("variant") || "A", dark: false, open: null, family: "text", scale: { spacing: 1, typography: 1, radius: 1 }, color: null, edits: {} };
+if (!["A", "B", "C"].includes(state.variant)) state.variant = "A";
+// Provisional: the Framework has no dark Semantic Roles yet.
+const dark = { "semantic.primary": "#93b4ff", "semantic.action": "#93b4ff", "semantic.surface": "#151b2b", "semantic.text": "#e8ecf6", "semantic.border": "#3b4a73", "semantic.focus": "#b3caff" };
+const sheet = new CSSStyleSheet();
+const styleText = (id) => state.edits[id] ?? elements[id].rules.map((r) => r.css).join("\n");
+function restyle() {
+  const t = { ...tokens, ...(state.dark ? dark : {}) };
+  if (state.color) for (const k of ["semantic.primary", "semantic.action", "semantic.focus"]) t[k] = state.dark ? `color-mix(in oklch, ${state.color}, white 45%)` : state.color;
+  for (const k in t) { const [group] = k.split("."); const n = state.scale[group]; if (n !== undefined && /^[\d.]+rem$/.test(t[k]) && k !== "radius.full") t[k] = parseFloat(t[k]) * n + "rem"; }
+  const vars = Object.entries(t).map(([k, v]) => `--${k.replace(".", "-")}:${v}`).join(";");
+  sheet.replaceSync(`@layer base, tokens, elements; @layer base{:host{color:var(--semantic-text);font-family:var(--typography-family-body)}} @layer tokens{:host{${vars}}}\n` + Object.keys(elements).map((id) => `@layer elements{${styleText(id)}}`).join("\n")
+    + `\n[data-on]{outline:2px solid var(--semantic-focus);outline-offset:3px} .in>:first-child{margin-block-start:0} .in>:last-child{margin-block-end:0}`);
+  document.documentElement.style.setProperty("--stage", t["semantic.surface"]);
+  document.documentElement.dataset.look = state.dark ? "dark" : "light";
+}
+const idOf = (node) => { if (!(node instanceof Element)) return null; const tag = node.localName; const id = tag === "input" ? `input-${node.type}` : tag; return elements[id] ? id : null; };
+const make = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+function stage(html) {
+  const host = make("div", { className: "stage" });
+  const root = host.attachShadow({ mode: "open" });
+  root.adoptedStyleSheets = [sheet];
+  root.innerHTML = `<div class="in">${html}</div>`;
+  root.addEventListener("click", (event) => {
+    if (event.target.closest("a")) event.preventDefault();
+    const hit = event.composedPath().find(idOf);
+    if (hit) open(idOf(hit), hit);
+  });
+  return host;
+}
+const draftTag = (id) => elements[id].draft ? [make("span", { className: "draft", textContent: "unfinished" })] : [];
+const nameButton = (id, label, host) => { const b = make("button", { className: "name", type: "button" }, label || elements[id].title, ...draftTag(id)); b.dataset.id = id; b.onclick = () => open(id, [...host.shadowRoot.querySelectorAll("*")].find((n) => idOf(n) === id), b); return b; };
+function combo(family) {
+  const host = stage(family.html);
+  const used = [...new Set([...host.shadowRoot.querySelectorAll("*")].map(idOf).filter(Boolean))];
+  return make("div", {}, host, make("div", { className: "names" }, ...used.map((id) => nameButton(id, null, host))));
+}
+function single([id, html, label]) { const host = stage(html); return [host, nameButton(id, label, host)]; }
+const head = (f) => make("header", {}, make("h2", { textContent: f.name }), make("span", { className: "soft", textContent: f.combo }));
+function draw() {
+  const main = $("main"); main.className = state.variant; main.replaceChildren();
+  if (state.variant === "A") for (const f of families) main.append(make("section", { className: "family", id: f.id }, head(f), combo(f), make("div", { className: "singles" }, ...f.single.map((s) => make("div", { className: "single" }, ...single(s))))));
+  if (state.variant === "B") main.append(make("div", { className: "sheet" }, ...families.map((f) => make("section", { className: "family", id: f.id }, head(f), combo(f), make("div", { className: "singles" }, ...f.single.map((s) => { const [host, name] = single(s); return make("div", { className: "row" }, name, host); }))))));
+  if (state.variant === "C") {
+    const f = families.find((x) => x.id === state.family);
+    main.append(make("div", { className: "tabs" }, ...families.map((x) => { const b = make("button", { className: "btn", type: "button", textContent: x.name, onclick: () => { state.family = x.id; draw(); $("main").querySelector('[aria-current="true"]').focus(); } }); b.setAttribute("aria-current", x === f); return b; })),
+      make("section", { className: "family" }, head(f), make("div", { className: "split" }, combo(f), make("div", { className: "singles" }, ...f.single.map((s) => make("div", { className: "single" }, ...single(s)))))));
+  }
+  document.querySelectorAll(".bar button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.variant === state.variant));
+  mark();
+}
+let marked, opener;
+function mark(node) {
+  marked?.removeAttribute("data-on"); marked = node; node?.setAttribute("data-on", "");
+  document.querySelectorAll(".name").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === state.open));
+}
+const list = (title, items) => items?.length ? [make("section", {}, make("h3", { textContent: title }), make("ul", {}, ...items.map((t) => make("li", { textContent: t }))))] : [];
+function open(id, node, from) {
+  state.open = id; opener = from ?? null; mark(node);
+  const e = elements[id], panel = $("panel");
+  const area = make("textarea", { value: styleText(id), spellcheck: false, oninput: () => { state.edits[id] = area.value; restyle(); } });
+  area.setAttribute("aria-label", `CSS for ${e.title}`);
+  const css = e.native && !e.rules.length
+    ? make("p", { className: "soft", textContent: "The Framework adds no CSS here. The browser's own look is used." })
+    : make("div", {}, area, make("button", { className: "btn", type: "button", textContent: "Undo my changes", onclick: () => { delete state.edits[id]; area.value = styleText(id); restyle(); } }));
+  panel.replaceChildren(make("header", {}, make("h2", { textContent: e.title }), ...draftTag(id), make("button", { className: "btn", type: "button", textContent: "Close", onclick: close })),
+    make("p", { textContent: e.purpose }), ...list("Use it", e.use), ...list("Avoid", e.avoid ? [e.avoid] : []), make("section", {}, make("h3", { textContent: "Style" }), css), ...list("For everyone", e.accessibility), ...list("Rules", e.constraints));
+  panel.hidden = false; panel.scrollTop = 0; document.body.classList.add("open");
+  if (from) panel.focus({ preventScroll: true });
+}
+function close() { $("panel").hidden = true; document.body.classList.remove("open"); state.open = null; mark(); opener?.focus({ preventScroll: true }); }
+addEventListener("keydown", (e) => { if (e.key === "Escape" && state.open) close(); });
+document.querySelector(".bar").onclick = (e) => { const v = e.target.dataset.variant; if (!v) return; state.variant = v; try { history.replaceState(null, "", `?variant=${v}`); } catch { /* a framed page may refuse */ } if (state.open) close(); draw(); scrollTo(0, 0); };
+$("look").onclick = () => { state.dark = !state.dark; $("look").setAttribute("aria-pressed", state.dark); restyle(); };
+$("try").onclick = () => { const c = $("controls"); c.hidden = !c.hidden; $("try").setAttribute("aria-expanded", !c.hidden); };
+document.querySelectorAll("[data-scale]").forEach((i) => i.oninput = () => { state.scale[i.dataset.scale] = i.value / 100; $(`o-${i.dataset.scale}`).value = `${i.value}%`; restyle(); });
+$("color").oninput = (e) => { state.color = e.target.value; restyle(); };
+restyle(); draw();
+</script>
+</body>
+</html>
