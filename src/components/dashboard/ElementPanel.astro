@@ -135,7 +135,7 @@ import { X } from "@lucide/astro";
   }
   .element-panel[hidden] { display: none; }
   .element-panel > header { display: flex; align-items: center; gap: .5rem; }
-  .element-panel > header h2 { margin: 0; color: var(--ink); font: 750 1.25rem/1.2 Inter, system-ui, sans-serif; letter-spacing: normal; outline: 0; }
+  .element-panel > header h2 { margin: 0; color: var(--ink); font: 750 1.25rem/1.2 Inter, system-ui, sans-serif; letter-spacing: normal; }
   .element-panel > header small { border-radius: .25rem; padding: .125rem .375rem; background: #e2e8f0; color: #334155; font-size: .8125rem; font-weight: 600; }
   .element-panel > header small[data-lifecycle="draft"] { background: oklch(93% .07 85); color: oklch(38% .08 70); }
   .element-panel > header button {
@@ -143,7 +143,7 @@ import { X } from "@lucide/astro";
     border: 0; border-radius: .5rem; padding: 0; background: transparent; box-shadow: none; color: var(--ink); cursor: pointer;
   }
   .element-panel > header button:active { background: #e2e8f0; }
-  .element-panel :is(button, a):focus-visible { outline: 2px solid var(--semantic-focus, var(--primary)); outline-offset: 2px; }
+  .element-panel :is(button, a, h2):focus-visible { outline: 2px solid var(--semantic-focus, var(--primary)); outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) { .element-panel > header button:hover { background: #f1f5f9; } }
   .element-panel > p { margin: 0; font-size: inherit; line-height: inherit; color: var(--muted); }
   .element-panel > a { display: inline-flex; align-items: center; justify-self: start; min-block-size: 2.75rem; color: var(--accent); font-weight: 650; }
