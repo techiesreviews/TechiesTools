@@ -17,7 +17,7 @@ Each Treatment Rule continues to lock its selector and braces. Inside that bound
 - Treatment Definition declarations provide starter source, autocomplete priority, token provenance when recognizable, and contrast-check metadata; they are not an editing allowlist;
 - all Framework Tokens remain available as completions, with rule-relevant Tokens ranked first;
 - accepted source is persisted for that Treatment Rule and compiled into Preview, `elements.css`, and `context.md` when its lifecycle is Active;
-- Draft Treatments render accepted source only in their isolated Element Reference specimen and remain outside portable artifacts;
+- Draft Treatments render accepted source only in their isolated Element Reference specimen and remain outside portable artifacts (ADR 0021 also lets them appear inside a gallery combination);
 - selector, brace, and at-rule injection remain impossible because parsing occurs in declaration-list context;
 - external-resource functions remain blocked so exported Framework CSS stays self-contained;
 - unclosed or escaped syntax remains a saved draft while Preview and export retain the last valid compilation and its CSS;

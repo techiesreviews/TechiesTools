@@ -71,12 +71,15 @@ import { X } from "@lucide/astro";
       detail: { id: "element-picker", value: id, label: entryTitle(referenceEntry(id)!) },
     }));
 
-    const closePanel = () => {
+    const closePanel = (returnTo: HTMLElement | null = opener) => {
+      // After a click on an example no button opened the panel, so focus goes to that Element's own button.
+      const ownButtons = Array.from(layout.querySelectorAll<HTMLElement>(`[data-element-open="${shownElement}"]`));
+      const focusTarget = returnTo?.isConnected ? returnTo : ownButtons.find((button) => button.getClientRects().length);
       const detail: ElementUiState = { selectedElement: null, treatmentRule: null };
       window.dispatchEvent(new CustomEvent("framework-elements:apply-ui-state", { detail }));
       window.dispatchEvent(new CustomEvent("framework-elements:state-change", { detail }));
-      if (opener?.isConnected) opener.focus();
       opener = null;
+      focusTarget?.focus();
     };
 
     const followSelection = (event: Event) => {
@@ -92,7 +95,7 @@ import { X } from "@lucide/astro";
       const button = target.closest<HTMLButtonElement>("[data-element-open]");
       if (button) {
         const id = button.dataset.elementOpen!;
-        if (id === shownElement) return closePanel();
+        if (id === shownElement) return closePanel(button);
         pickElement(id);
         const stage = button.closest("[data-gallery-example]")?.querySelector("[data-gallery-stage]");
         markPicked(Array.from(stage?.querySelectorAll("*") ?? []).find((node) => elementIdOf(node) === id) ?? null);
@@ -108,6 +111,7 @@ import { X } from "@lucide/astro";
       if (target === labelledControl) { labelledControl = null; return; }
       const label = target.closest("label");
       labelledControl = label?.control && label.control !== target ? label.control : null;
+      setTimeout(() => { labelledControl = null; }); // The control's own click comes before this, or never.
       let node: Element | null = target;
       while (node && node !== stage && !elementIdOf(node)) node = node.parentElement;
       if (!node || node === stage) return;
@@ -117,11 +121,14 @@ import { X } from "@lucide/astro";
       node.scrollIntoView({ block: "nearest" });
     });
 
-    part("close").addEventListener("click", closePanel);
+    part("close").addEventListener("click", () => closePanel());
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Escape" || event.defaultPrevented || !shownElement) return;
-      if (event.target instanceof HTMLTextAreaElement && panel.contains(event.target)) return; // Escape closes suggestions there.
-      if (panel.contains(document.activeElement) || layout.contains(document.activeElement)) closePanel();
+      // Escape has its own job in the code box and in the menus outside this page.
+      const target = event.target as Element;
+      if (target instanceof HTMLTextAreaElement && panel.contains(target)) return;
+      if (!layout.contains(target) && target.closest("[role='combobox'], [role='listbox'], [role='menu'], dialog, [popover]")) return;
+      closePanel();
     });
   }
 </script>
@@ -153,7 +160,7 @@ import { X } from "@lucide/astro";
   .element-panel.element-panel.element-panel :global(.elements-editor__settings > p) { margin: 0; color: var(--muted); }
   .element-panel.element-panel.element-panel :global(.elements-editor__treatment > header > button) { min-block-size: 2.75rem; }
   .element-panel.element-panel.element-panel :global(.elements-editor__state-picker select) { block-size: 2.75rem; }
-  .element-panel.element-panel.element-panel :global(.treatment-css-editor__selector code), .element-panel.element-panel :global(.treatment-css-editor__brace) { font-size: .8125rem; }
+  .element-panel.element-panel.element-panel :global(.treatment-css-editor__selector code), .element-panel.element-panel.element-panel :global(.treatment-css-editor__brace) { font-size: .8125rem; }
   .element-panel.element-panel.element-panel :global(.code-editor-surface[data-code-editor-variant="compact"]) { font-size: .8125rem; }
   .element-panel.element-panel.element-panel :global(.code-editor-surface :is(span, div, code, pre)) { font-size: inherit; }
 

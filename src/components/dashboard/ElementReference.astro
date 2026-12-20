@@ -75,7 +75,7 @@ const galleryElements = entries.map((entry) => ({ id: entry.id, title: entry.dat
             </div>
             <div>
               <code>{entry.data.tags.join(" · ")}</code>
-              <small data-lifecycle={referenceState(entry).toLowerCase()}>{referenceState(entry)}</small>
+              <small data-lifecycle={referenceState(entry).toLowerCase()}>{referenceState(entry) === "Draft" ? "Unfinished" : referenceState(entry)}</small>
               {entry.data.deprecated && <small class="element-reference__deprecated" aria-label={`Deprecated: ${entry.data.deprecationReason}`}>Deprecated</small>}
               <button type="button" aria-pressed="false" aria-label={`Open ${entry.data.title} in the side panel`} data-element-open={entry.id}>Open</button>
             </div>
@@ -157,7 +157,8 @@ const galleryElements = entries.map((entry) => ({ id: entry.id, title: entry.dat
 
   elementSearch?.addEventListener("input", filterElements);
   elementSearch?.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
+    if (event.key !== "Escape" || !elementSearch.value) return;
+    event.preventDefault(); // The first Escape only clears the search; the side panel stays open.
     elementSearch.value = "";
     filterElements();
   });
@@ -219,6 +220,6 @@ const galleryElements = entries.map((entry) => ({ id: entry.id, title: entry.dat
   .element-reference__source { grid-column:1/-1; justify-self:start; color:var(--semantic-action,var(--primary)); font-size:.72rem; font-weight:750; }
   .element-reference__empty { border:1px dashed #cbd5e1; border-radius:var(--radius-m); padding:3rem 1.5rem; color:#697386; text-align:center; }
   @container tool-preview (max-width:1000px){.element-reference__guidance{grid-template-columns:1fr}.element-reference__guidance pre{grid-column:auto}}
-  @container tool-preview (max-width:1240px){.element-reference__layout[data-panel-open]{grid-template-columns:minmax(0,1fr) 22rem}.element-reference__layout[data-panel-open] > .element-reference__index{display:none}.element-reference__layout[data-panel-open] > .element-reference__content{grid-column:1}}
-  @container tool-preview (max-width:720px){.element-reference__layout[data-panel-open]{grid-template-columns:minmax(0,1fr)}.element-reference__layout[data-panel-open] > .element-reference__content{grid-row:1;padding-bottom:55dvh}.element-reference{padding:1rem}.element-reference__layout{grid-template-columns:1fr}.element-reference__layout > .element-reference__content{grid-row:auto;grid-column:1}.element-reference__index{position:static}.element-reference__index nav{grid-template-columns:repeat(2,minmax(0,1fr))}.element-reference__entry>header{align-items:flex-start;flex-direction:column}.element-reference__entry>header>div:last-child{align-items:flex-start}}
+  @container tool-preview (max-width:1240px){.element-reference__layout[data-panel-open]{grid-template-columns:minmax(0,1fr) 22rem}.element-reference__layout[data-panel-open] > .element-reference__index{position:static}.element-reference__layout[data-panel-open] > .element-reference__index > :not(.element-reference__search){display:none}.element-reference__layout[data-panel-open] > .element-reference__content{grid-row:2;grid-column:1}.element-reference__layout[data-panel-open] > :global([data-element-panel]){grid-row:1/span 2}}
+  @container tool-preview (max-width:720px){.element-reference__layout[data-panel-open]{grid-template-columns:minmax(0,1fr)}.element-reference__layout[data-panel-open] > .element-reference__content{grid-row:2;padding-bottom:55dvh}.element-reference{padding:1rem}.element-reference__layout{grid-template-columns:1fr}.element-reference__layout > .element-reference__content{grid-row:auto;grid-column:1}.element-reference__index{position:static}.element-reference__index nav{grid-template-columns:repeat(2,minmax(0,1fr))}.element-reference__entry>header{align-items:flex-start;flex-direction:column}.element-reference__entry>header>div:last-child{align-items:flex-start}}
 </style>
