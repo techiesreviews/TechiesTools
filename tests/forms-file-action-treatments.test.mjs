@@ -94,16 +94,14 @@ test("Button-like inputs expand canonical action intent into independent locked 
     assert.equal(element.rules[2].rule.selector, `:where(input[type="${type}"]:not(:disabled):focus-visible)`);
     assert.equal(element.rules[3].rule.selector, `:where(input[type="${type}"]:not(:disabled):active)`);
     assert.equal(element.rules[4].rule.selector, `:where(input[type="${type}"]:disabled)`);
-    assert.equal(element.rules[5].rule.selector, `:where(input[type="${type}"]:not(:disabled)[data-variant="secondary"])`);
+    assert.equal(element.rules[5].rule.selector, `:where(input[type="${type}"][data-variant="secondary"])`);
+    assert.deepEqual(Object.keys(element.rules[4].rule.declarations), ["opacity"], "a disabled control only fades: its colors stay its own");
     assert.equal(element.rules[2].rule.declarations["outline-offset"].starter.value, "-2px");
-    assert.deepEqual(Object.keys(element.rules[4].rule.declarations), ["color", "background-color", "border-color"]);
     assert.deepEqual(element.definition.contrastChecks.map((item) => item.id), [
       `${id}-base-text`,
       `${id}-secondary-text`,
       `${id}-base-boundary`,
       `${id}-secondary-boundary`,
-      `${id}-disabled-text`,
-      `${id}-disabled-boundary`,
       `${id}-focus-inner`,
       `${id}-focus-secondary-inner`,
       `${id}-focus-outer`,

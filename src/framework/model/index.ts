@@ -6,6 +6,7 @@ export const allowedProperties = [
   "accent-color",
   "color",
   "background-color",
+  "opacity",
   "font-family",
   "font-size",
   "font-weight",
