@@ -123,18 +123,15 @@ export const createActionControlDefinition = (source: ActionControlSource): Trea
       kind: "state",
       state: "disabled",
       selector: `:where(${source.subject}:disabled)`,
-      declarations: {
-        color: color("Disabled text", "text"),
-        "background-color": color("Disabled background", "surface"),
-        "border-color": color("Disabled border", "border"),
-      },
+      // Fade the whole control, so a disabled button keeps its own look and never reads as the secondary one.
+      declarations: { opacity: choice("Disabled opacity", ["0.5"]) },
     },
     {
       id: "secondary",
       kind: "variant",
       variant: "secondary",
       when: "Use for a valid lower-priority action beside one primary action.",
-      selector: `:where(${source.subject}:not(:disabled)[data-variant="secondary"])`,
+      selector: `:where(${source.subject}[data-variant="secondary"])`,
       declarations: {
         color: color("Text color", "text"),
         "background-color": color("Background", "surface"),
@@ -165,18 +162,6 @@ export const createActionControlDefinition = (source: ActionControlSource): Trea
       kind: "non-text-ui",
       subject: { ruleId: "base", property: "border-color", editable: true },
       comparison: { ruleId: "secondary", property: "background-color", editable: true },
-    },
-    {
-      id: `${source.id}-disabled-text`,
-      kind: "normal-text",
-      subject: { ruleId: "disabled", property: "color", editable: true },
-      comparison: { ruleId: "disabled", property: "background-color", editable: true },
-    },
-    {
-      id: `${source.id}-disabled-boundary`,
-      kind: "non-text-ui",
-      subject: { ruleId: "disabled", property: "border-color", editable: true },
-      comparison: { ruleId: "disabled", property: "background-color", editable: true },
     },
     {
       id: `${source.id}-focus-inner`,

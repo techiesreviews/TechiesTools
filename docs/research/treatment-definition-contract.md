@@ -199,7 +199,7 @@ type TreatmentDefinition = {
 };
 ```
 
-`AllowedCSSProperty` is a closed enum. Initial candidates are logical margin and padding longhands, `color`, `background-color`, `font-size`, logical border longhands, logical corner radii, outline longhands, text alignment and decoration longhands, list style, gaps, and `max-inline-size`. Exact per-element subsets are decided during intent-group design.
+`AllowedCSSProperty` is a closed enum. Initial candidates are logical margin and padding longhands, `color`, `background-color`, `opacity`, `font-size`, logical border longhands, logical corner radii, outline longhands, text alignment and decoration longhands, list style, gaps, and `max-inline-size`. Exact per-element subsets are decided during intent-group design.
 
 ## Validation invariants
 

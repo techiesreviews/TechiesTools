@@ -215,14 +215,14 @@ Gaps:
 
 ## Buttons
 
-Current treatment (`actions/index.ts`, shared with `input[type=submit|reset|button]`): surface text on the `action` colour, size m, 1px border, radius m, padding 3xs by s. Hover switches to `primary`, focus is an inset outline, active returns to `action`, disabled swaps to text on surface. A `secondary` variant uses text on surface.
+Current treatment (`actions/index.ts`, shared with `input[type=submit|reset|button]`): surface text on the `action` colour, size m, 1px border, radius m, padding 3xs by s. Hover switches to `primary`, focus is an inset outline, active returns to `action`, disabled fades the whole button (opacity 0.5). A `secondary` variant uses text on surface.
 
 Consensus:
 
 - Weight 500 (shadcn `font-medium`, Tailwind) or 600; line height about 1.5 (Pico); the font is inherited, not the browser's system button font.
 - A minimum height of about 36 to 40px (shadcn `h-9`, GOV.UK about 40px), or 44px on touch.
 - Pointer cursor (Pico, Open Props).
-- Disabled lowers contrast as a whole (shadcn `opacity-50`, Radix gray-a8 on gray-a3) and keeps the shape; products agree ([Contra](https://mobbin.com/screens/1cfaaba0-c38b-4145-b1a1-8f32dbb6f606), [Perplexity](https://mobbin.com/screens/4ba28230-49f3-46bb-8fa4-7a36dfd3ca36), [Customer.io](https://mobbin.com/screens/662265b2-3db3-4bf0-8e4a-519ef915e1e6)). The current swap to normal text on surface makes a disabled primary button look like an enabled secondary one.
+- Disabled lowers contrast as a whole (shadcn `opacity-50`, Radix gray-a8 on gray-a3) and keeps the shape; products agree ([Contra](https://mobbin.com/screens/1cfaaba0-c38b-4145-b1a1-8f32dbb6f606), [Perplexity](https://mobbin.com/screens/4ba28230-49f3-46bb-8fa4-7a36dfd3ca36), [Customer.io](https://mobbin.com/screens/662265b2-3db3-4bf0-8e4a-519ef915e1e6)). The earlier swap to normal text on surface made a disabled primary button look like an enabled secondary one.
 - Variant set: primary, secondary or outline, ghost, destructive and link (shadcn); GOV.UK has primary, secondary and warning; Radix has solid, soft, surface, outline and ghost. Products show primary (dark or brand fill), outline and quiet text buttons on nearly every screen, and many icon-only buttons.
 - Focus ring outside the button (shadcn 3px ring, Radix 2px outline, GOV.UK yellow). The current inset outline is less common.
 - `::file-selector-button` is styled like a button (Pico, shadcn input).
@@ -232,7 +232,7 @@ Gaps:
 - [ ] No font weight, line height or font-family inheritance on buttons.
 - [ ] No minimum block size (tap target).
 - [ ] No pointer cursor.
-- [ ] Disabled state reads as an enabled secondary button.
+- [x] Disabled state reads as an enabled secondary button. Fixed 2026-12-20: a disabled button fades as a whole.
 - [ ] No ghost (quiet), destructive or link-style variant; destructive needs the danger role.
 - [ ] No `::file-selector-button` treatment (allowed by the contract, unused).
 
