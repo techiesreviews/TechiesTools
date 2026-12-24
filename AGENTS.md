@@ -6,11 +6,9 @@ Before meaningful Framework work, read `CONTEXT.md`, `docs/framework/`, and rele
 
 ## Communication modes
 
-- User-facing chat always uses the `caveman` skill: terse fragments, no filler, full technical accuracy. Messages to Lex follow "Messages to Lex" below (question or what he must do first, plain bullets), which wins for those messages.
-- Subagent-facing messages (except briefs written by `scripts/agents/kit brief`, which keep the kit's own style) always combine caveman compression with `wenyan-ultra` classical-Chinese style. Keep technical terms, paths, commands, APIs, and errors unchanged.
-- If a harness lacks either skill, reproduce the behavior directly from this rule instead of silently reverting to normal prose.
-- Security warnings, irreversible-action confirmations, and ambiguity-sensitive instructions may temporarily use clear standard English.
-- File content remains exempt. Documentation and code follow repository style, not chat compression.
+- Write chat in short, plain, full sentences. Messages to Lex also follow "Messages to Lex" below.
+- Write to other agents in normal English. State the goal, the limits and when the work is finished, as long as that needs to be. Keep technical terms, paths, commands, APIs, and errors unchanged.
+- Documentation and code follow the repository's own style.
 
 ## Constructive dissent
 
@@ -67,12 +65,12 @@ Kitchen rulebook: `scripts/agents/kit rulebook` (stations, who decides, builder 
 Agent commands: `scripts/agents/kit --help`; `scripts/agents/kit <command> --help` for one.
 
 ## Messages to Lex
-<!-- messages-to-lex:start v1 -->
+<!-- messages-to-lex:start v2 -->
 - Only what matters to him. Start with the question, or what he must do (test, do or answer).
-- Add a recommendation when it fits.
-- Caveman style, short bullets, plain words (he is not technical). He asks if he wants more context.
+- Number the choices. Add a recommendation when it fits.
+- Short, plain, full sentences (he is not technical), under 120 words. He asks if he wants more context.
 - Leave out internal process (review rounds, waivers, SHAs, file paths) unless he must act on it.
-- Example: "Keep the old export button or remove it?" / "Both do the same." / "Recommend: remove it."
+- Example: "Shall I remove the old export button? Both buttons do the same. I recommend removing it."
 <!-- messages-to-lex:end -->
 
 Review loop: `scripts/agents/kit rulebook`, section "Review loop" (3 fix rounds, 5 only for risk; stop when only nits are left; one reviewer; a findings ledger in the PR).
