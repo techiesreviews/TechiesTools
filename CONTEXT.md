@@ -113,6 +113,10 @@ _Avoid_: Source archive, website export
 The exact portable export consisting of `tokens.css`, `elements.css`, `components.css`, and `context.md`. An optional `framework.zip` package contains those same four files without changing their bytes.
 _Avoid_: Source archive, DTCG bundle
 
+**Figma variables**:
+The two files, one per Figma mode (Phone and Desktop), that carry the Framework's tokens into Figma. They are a separate download, not a member of the Framework Artifact Set.
+_Avoid_: DTCG export, Figma plugin
+
 **Token CSS**:
 The `tokens.css` artifact containing only the Framework Token layer and its provenance.
 _Avoid_: Element styles, token JSON

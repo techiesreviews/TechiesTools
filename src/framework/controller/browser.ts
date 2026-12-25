@@ -6,6 +6,7 @@ import { createLatestTaskScheduler } from "./latest-task.ts";
 import { completeRuleDeclaration } from "../element-authoring/index.ts";
 import { buildElementCatalog } from "../catalog/index.ts";
 import { treatmentModules } from "../treatments/index.ts";
+import { figmaVariables, packageFigmaVariables } from "../figma/index.ts";
 import { packageArtifacts, resolvedColorSwatch, type FrameworkCompilation, type PrimitiveSnapshot } from "../compiler/index.ts";
 import type { AccessibilityRepair } from "../accessibility/index.ts";
 import { starterPrimitiveDefaults, starterTokenRegistry } from "../starter/index.ts";
@@ -226,5 +227,25 @@ window.addEventListener("framework-export:package", exportWhenCurrent(() => {
     }));
   }
 }, packageNotCurrent));
+const FIGMA_PACKAGE = "figma-variables.zip";
+const figmaNotCurrent = () => window.dispatchEvent(new CustomEvent("framework-export:package-failed", {
+  detail: { name: FIGMA_PACKAGE, message: "Your latest CSS edit is not applied yet. Check your connection and try again." },
+}));
+window.addEventListener("framework-export:figma", exportWhenCurrent(() => {
+  primitiveUpdates.flush();
+  const compilation = controller.validateForExport();
+  publish(compilation);
+  const { tokens } = compilation.artifacts;
+  if (!tokens.available) {
+    window.dispatchEvent(new CustomEvent("framework-export:package-failed", {
+      detail: { name: FIGMA_PACKAGE, message: tokens.diagnostics[0]?.message },
+    }));
+    return;
+  }
+  const variables = figmaVariables(compilation.resolved.primitives);
+  window.dispatchEvent(new CustomEvent("framework-export:package-ready", {
+    detail: { ...packageFigmaVariables(variables), skipped: variables.skipped },
+  }));
+}, figmaNotCurrent));
 
 begin();
