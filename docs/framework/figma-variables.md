@@ -20,7 +20,12 @@ One rem counts as 16 pixels. Colors become sRGB, because Figma's import accepts 
 
 ## What is left out
 
-Colors with transparency, sizes such as `50%`, and links to a variable that does not exist. The window names each one after the download.
+- Colors with transparency.
+- Colors not written as hex, `rgb()` or `oklch()`, such as `hsl()` or `lab()`. Write them in one of those three to include them.
+- Sizes such as `50%`.
+- Links to a variable that does not exist or is left out itself.
+
+The window names each one after the download, with the reason. A very bright `oklch()` color that a normal screen cannot show becomes the nearest sRGB values, so it can look a little different in Figma.
 
 ## Checks
 

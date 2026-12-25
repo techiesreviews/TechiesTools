@@ -17,7 +17,7 @@ import { Download } from "@lucide/astro";
     </ol>
     <p>Two modes in one collection need a paid or Education plan. On the free plan, drop in Desktop.json only.</p>
   </details>
-  <p class="figma-variables__skipped" hidden data-export-figma-skipped></p>
+  <div class="figma-variables__skipped" role="status" data-export-figma-skipped></div>
 </section>
 
 <style>
@@ -35,5 +35,8 @@ import { Download } from "@lucide/astro";
   .figma-variables details { border-block-start:1px solid var(--border); padding:8px 10px; }
   .figma-variables summary { cursor:pointer; }
   .figma-variables ol { margin:6px 0; padding-inline-start:16px; }
-  .figma-variables__skipped { border-block-start:1px solid #fed7aa; padding:8px 10px; background:#fff7ed; color:#9a3412 !important; }
+  .figma-variables button:disabled { opacity:.5; cursor:not-allowed; }
+  .figma-variables__skipped { background:#fff7ed; color:#9a3412; font-size:10px; line-height:1.5; overflow-wrap:anywhere; }
+  .figma-variables__skipped:not(:empty) { border-block-start:1px solid #fed7aa; padding:8px 10px; }
+  .figma-variables__skipped :global(ul) { margin:4px 0 0; padding-inline-start:16px; }
 </style>
