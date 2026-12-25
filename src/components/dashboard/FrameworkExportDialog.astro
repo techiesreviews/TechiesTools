@@ -212,6 +212,7 @@ const frameworkExportChoices = [
     });
     const allAvailable = Boolean(state.artifacts && Object.values(state.artifacts).every((item) => item.available));
     root?.querySelector<HTMLButtonElement>("[data-export-all]")?.toggleAttribute("disabled", !allAvailable);
+    root?.querySelector<HTMLButtonElement>("[data-export-figma]")?.toggleAttribute("disabled", !channel("tokens")?.available);
     const contrast = root?.querySelector<HTMLElement>("[data-contrast-advisory]");
     if (contrast) contrast.hidden = !state.accessibilityAdvisories?.length;
   };
@@ -276,7 +277,23 @@ const frameworkExportChoices = [
     if (item?.available) reportDownload(item.value.name, download(item.value.name, item.value.mimeType, item.value.value));
   };
 
+  // One line per reason, so twenty sizes of the same kind stay readable.
+  const showFigmaSkipped = (skipped: readonly { cssName: string; reason: string }[]) => {
+    const note = root?.querySelector<HTMLElement>("[data-export-figma-skipped]");
+    if (!note) return;
+    note.replaceChildren();
+    if (!skipped.length) return;
+    const list = document.createElement("ul");
+    for (const reason of new Set(skipped.map((item) => item.reason))) {
+      const line = document.createElement("li");
+      line.textContent = `${reason} ${skipped.filter((item) => item.reason === reason).map((item) => item.cssName).join(", ")}`;
+      list.append(line);
+    }
+    note.append(`Left out: ${skipped.length}`, list);
+  };
+
   window.addEventListener("framework-elements:outputs", (event) => {
+    showFigmaSkipped([]);
     state = (event as CustomEvent<ExportState>).detail ?? {};
     root?.setAttribute("data-framework-content-hash", state.identity?.contentHash ?? "");
     render();
@@ -285,15 +302,11 @@ const frameworkExportChoices = [
     const result = (event as CustomEvent<PackageResult>).detail;
     if (!result) return;
     reportDownload(result.name, download(result.name, result.mimeType, result.value.slice().buffer as ArrayBuffer));
-    const note = root?.querySelector<HTMLElement>("[data-export-figma-skipped]");
-    if (!note || !("skipped" in result)) return;
-    note.hidden = !result.skipped.length;
-    note.textContent = result.skipped.length
-      ? `Left out: ${result.skipped.map(({ cssName, reason }) => `${cssName} (${reason})`).join(" ")}`
-      : "";
+    if ("skipped" in result) showFigmaSkipped(result.skipped);
   });
   window.addEventListener("framework-export:package-failed", (event) => {
     const { message = "The package could not be created.", name = "framework.zip" } = (event as CustomEvent<{ message?: string; name?: string }>).detail ?? {};
+    if (name === "figma-variables.zip") showFigmaSkipped([]);
     feedback(`Could not start download for ${name}. ${message}`, true);
   });
   window.addEventListener("framework-accessibility:accepted", () => {

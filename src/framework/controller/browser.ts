@@ -228,10 +228,7 @@ window.addEventListener("framework-export:package", exportWhenCurrent(() => {
   }
 }, packageNotCurrent));
 const FIGMA_PACKAGE = "figma-variables.zip";
-const figmaNotCurrent = () => window.dispatchEvent(new CustomEvent("framework-export:package-failed", {
-  detail: { name: FIGMA_PACKAGE, message: "Your latest CSS edit is not applied yet. Check your connection and try again." },
-}));
-window.addEventListener("framework-export:figma", exportWhenCurrent(() => {
+window.addEventListener("framework-export:figma", afterStart(() => {
   primitiveUpdates.flush();
   const compilation = controller.validateForExport();
   publish(compilation);
@@ -246,6 +243,6 @@ window.addEventListener("framework-export:figma", exportWhenCurrent(() => {
   window.dispatchEvent(new CustomEvent("framework-export:package-ready", {
     detail: { ...packageFigmaVariables(variables), skipped: variables.skipped },
   }));
-}, figmaNotCurrent));
+}));
 
 begin();

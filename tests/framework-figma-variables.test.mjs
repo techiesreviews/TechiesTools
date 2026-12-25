@@ -83,9 +83,27 @@ test("what Figma cannot hold is left out of both files and named with its reason
   const { skipped } = figmaVariables(primitiveTokensFromSnapshot(snapshot));
   assert.deepEqual(skipped, [
     { cssName: "--half", reason: "Figma has no variable for a size that depends on its surroundings." },
-    { cssName: "--veil", reason: "Only solid colors can be sent to Figma." },
+    { cssName: "--veil", reason: "Colors with transparency cannot be saved for Figma." },
     { cssName: "--lost", reason: "--nowhere does not exist." },
   ]);
+});
+
+test("a solid color in another notation gets its own reason, and links say what they link to", () => {
+  const custom = { "--brand": "hsl(220 80% 50%)", "--solid": "hsla(220, 80%, 50%, 1)", "--clear": "transparent", "--glass": "#2563eb80", "--tint": "var(--glass)", "--gap": "var(--space-l)", "--odd": "0x10" };
+  const { files, skipped } = figmaVariables(primitiveTokensFromSnapshot({ ...snapshot, variables: custom }));
+  const notation = "Write the color as hex, rgb() or oklch() to save it for Figma.";
+  const transparent = "Colors with transparency cannot be saved for Figma.";
+  assert.deepEqual(skipped, [
+    { cssName: "--brand", reason: notation },
+    { cssName: "--solid", reason: notation },
+    { cssName: "--clear", reason: transparent },
+    { cssName: "--glass", reason: transparent },
+    { cssName: "--tint", reason: "It links to --glass, which is left out too." },
+  ]);
+  const variables = readAsFigma(files);
+  assert.deepEqual(variables["custom/gap"], ["-> spacing/l", "-> spacing/l"]);
+  assert.equal(JSON.parse(files[0].value).custom.gap.$type, "dimension");
+  assert.deepEqual(variables["custom/odd"], ["0x10", "0x10"]);
 });
 
 test("a role whose color cannot be linked keeps its own color, and a circle is left out", () => {
@@ -111,6 +129,18 @@ test("the download is the same two files, byte for byte, every time", () => {
 test("the export cards mix their own quiet backgrounds: the Settings bar turns --muted and --accent into strong colors", async () => {
   for (const file of ["settings/SettingsExportChoice.astro", "dashboard/FigmaVariablesCard.astro"]) {
     const source = await readFile(new URL(`../src/components/${file}`, import.meta.url), "utf8");
-    assert.doesNotMatch(source, /background:\s*var\(--(?:muted|accent)\)/, file);
+    assert.doesNotMatch(source, /background(?:-color)?:[^;]*var\(--(?:muted|accent)\)/, file);
   }
+});
+
+test("the export window is wired to the Figma download", async () => {
+  const read = (path) => readFile(new URL(`../src/${path}`, import.meta.url), "utf8");
+  const [card, dialog, browser] = await Promise.all(["components/dashboard/FigmaVariablesCard.astro", "components/dashboard/FrameworkExportDialog.astro", "framework/controller/browser.ts"].map(read));
+  assert.match(card, /<button[^>]*data-export-figma>/);
+  assert.match(card, /role="status" data-export-figma-skipped/);
+  assert.match(dialog, /framework-export:figma/);
+  assert.match(dialog, /"\[data-export-figma\]"\)\?\.toggleAttribute\("disabled"/);
+  assert.match(dialog, /name = "framework\.zip"/);
+  assert.match(browser, /"framework-export:figma", afterStart\(/);
+  assert.match(browser, /name: FIGMA_PACKAGE/);
 });

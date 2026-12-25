@@ -31,10 +31,22 @@ const colorValue = (source: string) => {
   return { colorSpace: "srgb", components, alpha: 1, hex };
 };
 
+const alphaOf = (source: string) => {
+  const value = source.trim();
+  if (/^transparent$/i.test(value)) return 0;
+  const hex = /^#(?:[0-9a-f]{3}([0-9a-f])|[0-9a-f]{6}([0-9a-f]{2}))$/i.exec(value);
+  if (hex) return hex[1] ? Number.parseInt(hex[1], 16) / 15 : Number.parseInt(hex[2], 16) / 255;
+  const alpha = /(?:\/|^(?:rgb|hsl)a?\([^,]+,[^,]+,[^,]+,)\s*([\d.]+)(%?)\s*\)$/i.exec(value);
+  return alpha ? Number(alpha[1]) / (alpha[2] ? 100 : 1) : 1;
+};
+const IN_A_CIRCLE = "It refers to itself.";
+
 const directValue = (token: PrimitiveToken, value: string): FigmaValue | string => {
   if (token.type === "color") {
     const color = colorValue(value);
-    return color ? { type: "color", phone: color, desktop: color } : "Only solid colors can be sent to Figma.";
+    return color ? { type: "color", phone: color, desktop: color }
+      : alphaOf(value) < 1 ? "Colors with transparency cannot be saved for Figma."
+      : "Write the color as hex, rgb() or oklch() to save it for Figma.";
   }
   if (token.type === "dimension") {
     const fluid = /^clamp\(([^,]+),.*,([^,]+)\)$/.exec(value);
@@ -45,8 +57,7 @@ const directValue = (token: PrimitiveToken, value: string): FigmaValue | string 
     const family = value.split(",")[0].trim().replace(/^['"]|['"]$/g, "");
     return { type: "fontFamily", phone: family, desktop: family };
   }
-  const plain = Number(value);
-  if (value.trim() && Number.isFinite(plain)) return { type: "number", phone: plain, desktop: plain };
+  if (/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value.trim())) return { type: "number", phone: Number(value), desktop: Number(value) };
   return { type: "string", phone: value, desktop: value };
 };
 
@@ -62,7 +73,7 @@ export const figmaVariables = (primitives: readonly PrimitiveToken[]): FigmaVari
   }));
 
   const resolve = (token: PrimitiveToken, seen: ReadonlySet<string>): FigmaValue | string => {
-    if (seen.has(token.cssName)) return "It refers to itself.";
+    if (seen.has(token.cssName)) return IN_A_CIRCLE;
     const reference = referenceOf(token.value);
     if (!reference) return directValue(token, token.value);
     const target = byCssName.get(reference);
@@ -71,7 +82,8 @@ export const figmaVariables = (primitives: readonly PrimitiveToken[]): FigmaVari
       const alias = `{${paths.get(target.cssName)!.join(".")}}`;
       return { type: found.type, phone: alias, desktop: alias };
     }
-    return token.resolvedValue ? directValue(token, token.resolvedValue) : found;
+    if (token.resolvedValue) return directValue(token, token.resolvedValue);
+    return target && found !== IN_A_CIRCLE ? `It links to ${reference}, which is left out too.` : found;
   };
 
   const skipped: FigmaSkipped[] = [];
