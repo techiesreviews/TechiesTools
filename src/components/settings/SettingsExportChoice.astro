@@ -64,7 +64,11 @@ const hasActions = Astro.slots.has("actions");
 </article>
 
 <style>
+  /* The Settings bar around this card gives --muted and --accent its own meaning (a text and a strong color), so the
+     two quiet backgrounds are mixed here. */
   .settings-export-choice {
+    --choice-quiet: color-mix(in oklch, var(--semantic-text) 6%, var(--semantic-surface));
+    --choice-selected: color-mix(in oklch, var(--semantic-primary) 10%, var(--semantic-surface));
     margin-bottom: 9px;
     overflow: hidden;
     border: 1px solid var(--border);
@@ -91,7 +95,7 @@ const hasActions = Astro.slots.has("actions");
 
   .settings-export-choice > button[aria-pressed="true"],
   .settings-export-choice > button[aria-selected="true"] {
-    background: var(--accent);
+    background: var(--choice-selected);
     color: var(--semantic-primary);
   }
 
@@ -108,7 +112,7 @@ const hasActions = Astro.slots.has("actions");
     width: 22px;
     height: 22px;
     border-radius: 50%;
-    background: var(--muted);
+    background: var(--choice-quiet);
     font-size: 9px;
     font-style: normal;
     font-weight: 850;

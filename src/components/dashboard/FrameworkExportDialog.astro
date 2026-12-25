@@ -1,5 +1,6 @@
 ---
 import { X } from "@lucide/astro";
+import FigmaVariablesCard from "./FigmaVariablesCard.astro";
 import SettingsExportActions from "../settings/SettingsExportActions.astro";
 import SettingsExportChoiceSet from "../settings/SettingsExportChoiceSet.astro";
 import SettingsExportCodePreview from "../settings/SettingsExportCodePreview.astro";
@@ -45,6 +46,7 @@ const frameworkExportChoices = [
           checkDataAttribute="data-export-check"
           diagnosticDataAttribute="data-export-card-diagnostic"
         />
+        <FigmaVariablesCard />
       </Fragment>
 
       <SettingsExportCodePreview
@@ -90,6 +92,8 @@ const frameworkExportChoices = [
 <script>
   import type { Diagnostic } from "../../framework/model/index.ts";
   import type { OutputChannel, PackagedArtifacts, TextArtifact } from "../../framework/compiler/index.ts";
+  import type { FigmaSkipped } from "../../framework/figma/index.ts";
+  import type { PackagedTextFiles } from "../../shared/package-text-files.ts";
   import type { AccessibilityRepair, ContrastAdvisory } from "../../framework/accessibility/index.ts";
 
   type ArtifactId = "tokens" | "elements" | "components" | "context";
@@ -100,7 +104,7 @@ const frameworkExportChoices = [
     diagnostics?: readonly Diagnostic[];
     accessibilityAdvisories?: readonly ContrastAdvisory[];
   };
-  type PackageResult = PackagedArtifacts;
+  type PackageResult = PackagedArtifacts | (PackagedTextFiles & { skipped: readonly FigmaSkipped[] });
 
   const root = document.querySelector<HTMLElement>("[data-framework-export]");
   const dialog = root?.querySelector<HTMLDialogElement>("[data-export-dialog]");
@@ -281,10 +285,16 @@ const frameworkExportChoices = [
     const result = (event as CustomEvent<PackageResult>).detail;
     if (!result) return;
     reportDownload(result.name, download(result.name, result.mimeType, result.value.slice().buffer as ArrayBuffer));
+    const note = root?.querySelector<HTMLElement>("[data-export-figma-skipped]");
+    if (!note || !("skipped" in result)) return;
+    note.hidden = !result.skipped.length;
+    note.textContent = result.skipped.length
+      ? `Left out: ${result.skipped.map(({ cssName, reason }) => `${cssName} (${reason})`).join(" ")}`
+      : "";
   });
   window.addEventListener("framework-export:package-failed", (event) => {
-    const message = (event as CustomEvent<{ message?: string }>).detail?.message ?? "The package could not be created.";
-    feedback(`Could not start download for framework.zip. ${message}`, true);
+    const { message = "The package could not be created.", name = "framework.zip" } = (event as CustomEvent<{ message?: string; name?: string }>).detail ?? {};
+    feedback(`Could not start download for ${name}. ${message}`, true);
   });
   window.addEventListener("framework-accessibility:accepted", () => {
     improvementsDialog?.close();
@@ -337,6 +347,9 @@ const frameworkExportChoices = [
     const requested = button.dataset.exportSave as ArtifactId;
     continueWithContrastDecision(() => saveArtifact(requested), requested);
   }));
+  root?.querySelector("[data-export-figma]")?.addEventListener("click", () => {
+    window.dispatchEvent(new CustomEvent("framework-export:figma"));
+  });
   root?.querySelector("[data-export-all]")?.addEventListener("click", () => continueWithContrastDecision(() => {
     window.dispatchEvent(new CustomEvent("framework-export:package"));
   }));
