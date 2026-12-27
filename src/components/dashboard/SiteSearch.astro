@@ -2,6 +2,8 @@
 import { Search } from "@lucide/astro";
 import Kbd from "../ui/Kbd.astro";
 import { siteSearchEntries } from "../../shared/site-search-index.ts";
+interface Props { showShortcuts: boolean }
+const { showShortcuts } = Astro.props;
 ---
 
 <dialog class="site-search" aria-label="Search techies.tools" data-site-search>
@@ -20,12 +22,12 @@ import { siteSearchEntries } from "../../shared/site-search-index.ts";
       spellcheck="false"
       data-site-search-input
     />
-    <form method="dialog"><button class="site-search__close" type="submit" aria-label="Close search">Esc</button></form>
+    <form method="dialog"><button class="site-search__close" type="submit" aria-label="Close search">{showShortcuts ? "Esc" : "Close"}</button></form>
   </div>
   <ul class="site-search__results" id="site-search-results" role="listbox" aria-label="Results" data-site-search-results></ul>
   <p class="site-search__empty" hidden data-site-search-empty></p>
   <p class="sr-only" role="status" data-site-search-status></p>
-  <p class="site-search__hint" aria-hidden="true"><span><Kbd keys="↑" /><Kbd keys="↓" /> to move</span><span><Kbd keys="Enter" /> to open</span><span><Kbd keys="Esc" /> to close</span></p>
+  {showShortcuts && <p class="site-search__hint" aria-hidden="true"><span><Kbd keys="↑" /><Kbd keys="↓" /> to move</span><span><Kbd keys="Enter" /> to open</span><span><Kbd keys="Esc" /> to close</span></p>}
 </dialog>
 <script type="application/json" id="site-search-index" set:html={JSON.stringify(siteSearchEntries()).replace(/</g, "\\u003c")} />
 

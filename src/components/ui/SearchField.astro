@@ -5,11 +5,13 @@ import Kbd from "./Kbd.astro";
 interface Props {
   placeholder?: string;
   shortcut?: string;
+  showShortcuts: boolean;
 }
 
 const {
   placeholder = "Search apps and pages...",
   shortcut = "Ctrl K",
+  showShortcuts,
 } = Astro.props;
 ---
 
@@ -17,7 +19,7 @@ const {
 <button class="search-field" type="button" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label={placeholder.replace(/\.+$/, "")} data-site-search-open>
   <Search class="search-field__icon" aria-hidden="true" size={14} stroke-width={2} />
   <span class="search-field__text" aria-hidden="true">{placeholder}</span>
-  <span data-site-search-shortcut><Kbd keys={shortcut} /></span>
+  {showShortcuts && <span data-site-search-shortcut><Kbd keys={shortcut} /></span>}
 </button>
 
 <style>

@@ -37,7 +37,7 @@ const elementData = Object.fromEntries(catalog.elements.map((entry) => [entry.id
 <div class="elements-editor" data-elements-editor data-element-reference-path={elementReferencePath} data-element-data={JSON.stringify(elementData)}>
   <SettingsAccordion id="elements" title="Elements" legacyDataAttribute="data-framework-accordion">
     <Fragment slot="summary">92 elements</Fragment>
-    <FrameworkCombobox id="element-picker" label="Element" placeholder="Find an intent or element" groups={elementGroups} hideLabel />
+    <FrameworkCombobox id="element-picker" label="Element" placeholder="Intent or element" groups={elementGroups} hideLabel />
     <a class="elements-editor__open" href={`${elementReferencePath}#h1`} hidden data-element-link><span data-element-link-label>Open element</span><ExternalLink size={11}/></a>
     <article class="elements-editor__settings" hidden data-element-settings>
       <section class="elements-editor__treatment" hidden data-element-treatment data-treatment-element-ids={JSON.stringify(treatmentElementIds)}>
@@ -59,7 +59,7 @@ const elementData = Object.fromEntries(catalog.elements.map((entry) => [entry.id
           </fieldset>
         ))}
       </section>
-      <p data-native-element-note>The Framework adds no CSS here. The browser's own look is used.</p>
+      <p data-native-element-note>Browser default</p>
     </article>
   </SettingsAccordion>
 </div>

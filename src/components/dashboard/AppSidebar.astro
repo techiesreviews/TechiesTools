@@ -7,6 +7,9 @@ import packageMetadata from "../../../package.json";
 import { patternCatalog } from "../../patterns/registry.ts";
 import { appPath, appsPath, homePath, showcaseApps } from "../../showcase/projects.ts";
 
+interface Props { showShortcuts?: boolean }
+const { showShortcuts = true } = Astro.props;
+
 // A prebuilt page sees its file name (`/home.html`); match it as the address `/home`.
 const currentPath = Astro.url.pathname.replace(/\.html$/, "");
 const toolVersion = `v${packageMetadata.version}`;
@@ -20,7 +23,7 @@ const isAppActive = (id: string) => pagePath === appPath({ id }) || (Object.hasO
 
 <aside class="app-sidebar" id="app-sidebar" aria-label="Main menu" data-sidebar-state="expanded">
   <div class="app-sidebar__top">
-    <SearchField />
+    <SearchField showShortcuts={showShortcuts} />
     <nav class="app-sidebar__nav" aria-label="Dashboard sections">
       <SidebarItem label="Home" icon="House" href={homePath} active={currentPath === "/" || currentPath === homePath} />
       <SidebarSection title="Resources">
@@ -53,7 +56,7 @@ const isAppActive = (id: string) => pagePath === appPath({ id }) || (Object.hasO
   </button>
 </aside>
 
-<SiteSearch />
+<SiteSearch showShortcuts={showShortcuts} />
 
 <script>
   import "../../framework/site-theme/browser.ts";

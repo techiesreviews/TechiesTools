@@ -47,7 +47,6 @@ const previewRoutes = frameworkRoutes.map((route) => ({
       <header class="framework-prototype__intro">
         <p>Current framework</p>
         <h1>Design system</h1>
-        <span>Live CSS custom properties generated from the settings at left.</span>
       </header>
 
       <div class="framework-prototype__grid">
@@ -367,10 +366,9 @@ const previewRoutes = frameworkRoutes.map((route) => ({
   [data-preview-browser]:has(.framework-prototype[data-fluid-state="fluid"]) [data-preview-status] { background:#e8f7ef; color:#16734a; }
   .framework-prototype__page { box-sizing:border-box; width:100%; min-height:100%; margin-inline:auto; padding:clamp(24px,4vw,56px); background:#fff; }
   .framework-prototype__intro { display:grid; gap:5px; margin-bottom:40px; }
-  .framework-prototype__intro p,.framework-prototype__intro h1,.framework-prototype__intro span { margin:0; }
+  .framework-prototype__intro p,.framework-prototype__intro h1 { margin:0; }
   .framework-prototype__intro p { color:var(--fp-primary); font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
   .framework-prototype__intro h1 { font-size:clamp(36px,4vw,60px); letter-spacing:-.045em; line-height:.98; }
-  .framework-prototype__intro span { color:#697386; font-size:14px; }
   .framework-prototype__grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:48px 32px; }
   .fp-section,.fp-section--type,.fp-section--buttons { grid-column:1/-1; display:grid; align-content:start; gap:20px; min-width:0; }
   .fp-section > header { display:grid; grid-template-columns:auto 1fr; align-items:baseline; gap:10px; border-bottom:1px solid #cfd5df; padding-bottom:9px; }

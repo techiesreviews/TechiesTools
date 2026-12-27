@@ -42,7 +42,7 @@ test("Ctrl K and Cmd K open the search dialog from every page with the Main menu
   const field = read("src", "components", "ui", "SearchField.astro");
   const dialog = read("src", "components", "dashboard", "SiteSearch.astro");
 
-  assert.match(sidebar, /<SiteSearch \/>/);
+  assert.ok(sidebar.includes("<SiteSearch showShortcuts={showShortcuts} />"));
   assert.match(field, /<button class="search-field" type="button" aria-haspopup="dialog" aria-keyshortcuts="Control\+K Meta\+K"[^>]*data-site-search-open>/);
   assert.doesNotMatch(field, /posts/);
   // Cmd K on Apple keyboards, Ctrl K elsewhere, and never while an input method is composing a word.
@@ -56,4 +56,14 @@ test("Ctrl K and Cmd K open the search dialog from every page with the Main menu
   assert.match(dialog, /role="listbox"/);
   // The index is serialized into the page, so a "<" in any entry must not end the script early.
   assert.match(dialog, /JSON\.stringify\(siteSearchEntries\(\)\)\.replace\(\/<\/g, "\\\\u003c"\)/);
+});
+
+test("Only public pages show the search key reminders", () => {
+  const ui = (...path) => read("src", "components", ...path);
+  assert.ok(ui("dashboard", "AppShell.astro").includes("<AppSidebar showShortcuts={false} />"));
+  assert.ok(ui("dashboard", "AppSidebar.astro").includes("showShortcuts = true"));
+  assert.ok(ui("ui", "SearchField.astro").includes("{showShortcuts && <span data-site-search-shortcut>"));
+  const dialog = ui("dashboard", "SiteSearch.astro");
+  assert.ok(dialog.includes('{showShortcuts && <p class="site-search__hint"'));
+  assert.ok(dialog.includes('{showShortcuts ? "Esc" : "Close"}'));
 });

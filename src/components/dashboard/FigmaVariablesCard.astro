@@ -5,7 +5,6 @@ import { Download } from "@lucide/astro";
 <section class="figma-variables" aria-labelledby="figma-variables-title">
   <div class="figma-variables__head">
     <h3 id="figma-variables-title">Figma variables</h3>
-    <p>Colors, fonts, text sizes, spacing and corners. Sizes come as two modes: Phone and Desktop.</p>
   </div>
   <button type="button" data-export-figma><Download size={13} aria-hidden="true" /> Save for Figma</button>
   <details>
@@ -27,7 +26,6 @@ import { Download } from "@lucide/astro";
   .figma-variables h3 { font-size:11px; font-weight:700; }
   .figma-variables p,.figma-variables li,.figma-variables summary { font-size:10px; line-height:1.5; }
   .figma-variables p,.figma-variables li { color:var(--muted-foreground); }
-  .figma-variables__head p { margin-block-start:3px; }
   .figma-variables button { display:flex; align-items:center; justify-content:center; gap:5px; inline-size:100%; block-size:32px; border:0; border-block-start:1px solid var(--border); background:var(--card); color:var(--semantic-text); font-family:inherit; font-size:10px; font-weight:750; cursor:pointer; }
   .figma-variables button:active { background:color-mix(in oklch, var(--semantic-text) 6%, var(--semantic-surface)); }
   .figma-variables button:focus-visible,.figma-variables summary:focus-visible { outline:2px solid var(--semantic-focus); outline-offset:-2px; }

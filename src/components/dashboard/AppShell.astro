@@ -10,7 +10,7 @@ const { previewScope } = Astro.props;
 
 <div class="dashboard-shell">
   <div class="dashboard-shell__rail">
-    <AppSidebar />
+    <AppSidebar showShortcuts={false} />
     <div class="dashboard-shell__settings">
       <slot name="settings" />
     </div>

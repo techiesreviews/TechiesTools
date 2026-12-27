@@ -24,7 +24,6 @@ const galleryElements = entries.map((entry) => ({ id: entry.id, title: entry.dat
     <div>
       <span><BookOpen size={15} /> Framework</span>
       <h1>Element Overview</h1>
-      <p>See how the Elements look together and on their own. Click one to change its style and read its guidance.</p>
     </div>
   </header>
 
@@ -170,7 +169,6 @@ const galleryElements = entries.map((entry) => ({ id: entry.id, title: entry.dat
   .element-reference__hero { display:flex; align-items:end; justify-content:space-between; gap:2rem; margin-bottom:2rem; border-bottom:1px solid #d9dee7; padding-bottom:1.5rem; }
   .element-reference__hero span { display:flex; align-items:center; gap:.4rem; color:var(--semantic-action,var(--primary)); font-size:.72rem; font-weight:850; letter-spacing:.06em; text-transform:uppercase; }
   .element-reference__hero h1 { margin:.35rem 0; font-size:clamp(2.5rem,5vw,5rem); letter-spacing:-.055em; line-height:.95; }
-  .element-reference__hero p { max-width:62ch; margin:0; color:#697386; }
   .element-reference__layout { display:grid; grid-template-columns:14rem minmax(0,1fr); gap:2rem; }
   .element-reference__layout[data-panel-open] { grid-template-columns:14rem minmax(0,1fr) 24rem; }
   /* The panel floats over the last column, so it stays in view when the preview is wider than the screen. */
