@@ -44,6 +44,10 @@ const {
       transform 160ms ease;
   }
 
+  .search-field:not(:has([data-site-search-shortcut])) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
   .search-field:hover {
     border-color: var(--border);
   }
