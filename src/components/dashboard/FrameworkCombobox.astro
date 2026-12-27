@@ -188,16 +188,12 @@ const typePreviewStyle = (option?:ComboboxOption) =>
 
 <style>
   .framework-combobox{--combobox-meta-color:#687386;--combobox-meta-font:600 9px/1.35 ui-monospace,monospace;position:relative;display:grid;gap:6px}.framework-combobox>label{font-size:10px;font-weight:800}.framework-combobox__control{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:14px 12px;align-content:center;align-items:center;column-gap:8px;min-height:44px;border:1px solid var(--line);border-radius:6px;padding:5px 5px 5px 7px;background:#fff;cursor:pointer}.framework-combobox__control:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 14%,transparent)}
-  .framework-combobox__control:has(input:focus-visible) {
-    outline: 2px solid var(--settings-bar-accent, var(--semantic-focus));
-    outline-offset: 2px;
-  }
   .framework-combobox__control input {
     grid-column: 2;
     grid-row: 1;
     min-width: 0;
     border: 0;
-    outline: 0; /* The focus ring surrounds the whole control above, including the selected value. */
+    outline: 0; /* The focus ring is on the whole control: .framework-combobox__control:focus-within. */
     background: transparent;
     font-size: 11px;
     font-weight: 750;

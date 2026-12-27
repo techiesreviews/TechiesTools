@@ -44,7 +44,7 @@ const {
       transform 160ms ease;
   }
 
-  .search-field:not(:has([data-site-search-shortcut])) {
+  .search-field:where(:not(:has([data-site-search-shortcut]))) {
     grid-template-columns: auto minmax(0, 1fr);
   }
 

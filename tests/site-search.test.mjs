@@ -79,10 +79,16 @@ test("Framework pickers keep their result counts without a keyboard footer", () 
   assert.doesNotMatch(picker, /↑↓ navigate|Enter select|Esc close/);
 });
 
-test("keyboard focus outlines the complete Framework picker", () => {
+test("the whole Framework picker shows focus, with one ring", () => {
   const picker = read("src", "components", "dashboard", "FrameworkCombobox.astro");
-  const rule = picker.match(/\.framework-combobox__control:has\(input:focus-visible\)\s*\{([^}]+)\}/);
-  assert.ok(rule, "Tabbing into the input should highlight its whole control");
-  assert.match(rule[1], /outline:\s*2px solid var\(--settings-bar-accent, var\(--semantic-focus\)\)/);
-  assert.match(rule[1], /outline-offset:\s*2px/);
+  const rule = picker.match(/\.framework-combobox__control:focus-within\s*\{([^}]+)\}/);
+  assert.ok(rule, "Focus in the input should highlight its whole control");
+  assert.match(rule[1], /border-color:\s*var\(--accent\)/);
+  assert.match(rule[1], /box-shadow:\s*0 0 0 2px/);
+  assert.doesNotMatch(picker, /control:has\(input:focus-visible\)/);
+});
+
+test("the search button without key reminders cannot override its collapsed layout", () => {
+  const field = read("src", "components", "ui", "SearchField.astro");
+  assert.ok(field.includes(".search-field:where(:not(:has([data-site-search-shortcut])))"));
 });
