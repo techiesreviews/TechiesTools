@@ -63,7 +63,7 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
           {["primary","action","surface","text","border","focus"].map((role) => (
             <div class="framework-semantic-field">
               <select hidden aria-label={`${role} semantic color`} data-semantic-role={role}></select>
-              <FrameworkCombobox id={`semantic-role-${role}`} label={role[0].toUpperCase() + role.slice(1)} placeholder="Find palette token" groups={starterSemanticGroups} value={semanticDefaults[role]} />
+              <FrameworkCombobox id={`semantic-role-${role}`} label={role[0].toUpperCase() + role.slice(1)} placeholder="Palette token" groups={starterSemanticGroups} value={semanticDefaults[role]} />
             </div>
           ))}
         </div>
@@ -75,15 +75,15 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
           <label class="framework-field framework-field--inline"><span>Google Fonts<small data-google-font-status>Connecting to live catalog</small></span><input class="framework-switch" type="checkbox" checked data-google-fonts /></label>
           <div class="framework-font-field">
             <input type="hidden" value="Inter" data-type-family />
-            <FrameworkCombobox id="font-body" label="Body family" placeholder="Search Google Fonts" groups={fontGroups("body")} value="Inter" />
+            <FrameworkCombobox id="font-body" label="Body family" placeholder="Google Fonts" groups={fontGroups("body")} value="Inter" />
           </div>
           <div class="framework-font-field">
             <input type="hidden" value="Inter" data-type-heading-family />
-            <FrameworkCombobox id="font-heading" label="Heading family" placeholder="Search Google Fonts" groups={fontGroups("heading")} value="Inter" />
+            <FrameworkCombobox id="font-heading" label="Heading family" placeholder="Google Fonts" groups={fontGroups("heading")} value="Inter" />
           </div>
           <div class="framework-font-field">
             <input type="hidden" value="Roboto Mono" data-type-code-family />
-            <FrameworkCombobox id="font-code" label="Code family" placeholder="Search Google Fonts" groups={fontGroups("code")} value="Roboto Mono" />
+            <FrameworkCombobox id="font-code" label="Code family" placeholder="Google Fonts" groups={fontGroups("code")} value="Roboto Mono" />
           </div>
         </div>
         <label class="framework-field framework-field--stack"><span>Naming convention</span><span class="framework-control"><input type="text" value="text" data-type-name /></span></label>
@@ -102,7 +102,6 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
           <label class="framework-field framework-field--inline"><span>Base scale index<small>Anchor token</small></span><span class="framework-control framework-control--select framework-control--short"><select data-type-index><option>xs</option><option>s</option><option selected>m</option><option>l</option><option>xl</option></select><ChevronDown size={13} /></span></label>
         </div>
         <div class="framework-manual" hidden data-system-manual="type">
-          <p>Set each token directly.</p>
           {[["xs",13],["s",14],["m",16],["l",20],["xl",25],["2xl",32],["3xl",40],["4xl",50]].map(([token, value]) => <label><span>{token}</span><input type="number" step="1" value={value} data-manual-type={token} /><i>px</i></label>)}
         </div>
     </SettingsAccordion>
@@ -126,7 +125,6 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
           <label class="framework-field framework-field--inline"><span>Include full<small>Add pill token</small></span><input class="framework-switch" type="checkbox" checked data-radius-full /></label>
         </div>
         <div class="framework-manual" hidden data-system-manual="radius">
-          <p>Set each token directly.</p>
           {[["xs",2],["s",4],["m",8],["l",12],["xl",20]].map(([token, value]) => <label><span>{token}</span><input type="number" step="1" value={value} data-manual-radius={token} /><i>px</i></label>)}
         </div>
     </SettingsAccordion>
@@ -149,7 +147,6 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
           <label class="framework-field framework-field--inline"><span>Base scale index<small>Anchor token</small></span><span class="framework-control framework-control--select framework-control--short"><select data-spacing-index><option>xs</option><option>s</option><option selected>m</option><option>l</option><option>xl</option></select><ChevronDown size={13} /></span></label>
         </div>
         <div class="framework-manual" hidden data-system-manual="spacing">
-          <p>Set each token directly.</p>
           {[["4xs",2],["3xs",4],["2xs",6],["xs",8],["s",12],["m",16],["l",24],["xl",32],["2xl",48],["3xl",64],["4xl",96]].map(([token, value]) => <label><span>{token}</span><input type="number" step="1" value={value} data-manual-spacing={token} /><i>px</i></label>)}
         </div>
     </SettingsAccordion>
@@ -831,7 +828,6 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
   .framework-switch:checked { background:var(--accent); }
   .framework-switch:checked::before { transform:translateX(12px); }
   .framework-manual { display:grid; gap:4px; }
-  .framework-manual > p { margin:0 0 4px; color:var(--muted); font-size:10px; }
   .framework-manual label { display:grid; grid-template-columns:34px 1fr auto; align-items:center; height:30px; border:1px solid var(--line); border-radius:5px; padding-left:8px; background:white; }
   .framework-manual input { min-width:0; height:100%; border:0; outline:0; }
   [hidden] { display:none !important; }
