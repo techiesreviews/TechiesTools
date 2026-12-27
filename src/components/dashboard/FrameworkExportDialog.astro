@@ -236,7 +236,7 @@ const frameworkExportChoices = [
     const repairButtons = advisory.repairs.map((repair) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = `${repair.rulePath} · ${repair.property}: ${repair.tokenId} — ${repair.rating}`;
+      button.textContent = `Apply ${repair.tokenId} to ${repair.property} · ${repair.rulePath} (${repair.rating})`;
       button.addEventListener("click", () => window.dispatchEvent(new CustomEvent<{ repair: AccessibilityRepair }>("framework-accessibility:accept", { detail: { repair } })));
       return button;
     });
