@@ -2,8 +2,8 @@
 import { Search } from "@lucide/astro";
 import Kbd from "../ui/Kbd.astro";
 import { siteSearchEntries } from "../../shared/site-search-index.ts";
-interface Props { showShortcuts: boolean }
-const { showShortcuts } = Astro.props;
+interface Props { showShortcuts?: boolean }
+const { showShortcuts = true } = Astro.props;
 ---
 
 <dialog class="site-search" aria-label="Search techies.tools" data-site-search>

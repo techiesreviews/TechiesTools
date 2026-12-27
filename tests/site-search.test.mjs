@@ -67,3 +67,8 @@ test("Only public pages show the search key reminders", () => {
   assert.ok(dialog.includes('{showShortcuts && <p class="site-search__hint"'));
   assert.ok(dialog.includes('{showShortcuts ? "Esc" : "Close"}'));
 });
+
+test("the contrast repair button names the change it applies", () => {
+  const dialog = read("src", "components", "dashboard", "FrameworkExportDialog.astro");
+  assert.ok(dialog.includes('button.textContent = `Apply ${repair.tokenId}'));
+});

@@ -75,15 +75,15 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
           <label class="framework-field framework-field--inline"><span>Google Fonts<small data-google-font-status>Connecting to live catalog</small></span><input class="framework-switch" type="checkbox" checked data-google-fonts /></label>
           <div class="framework-font-field">
             <input type="hidden" value="Inter" data-type-family />
-            <FrameworkCombobox id="font-body" label="Body family" placeholder="Google Fonts" groups={fontGroups("body")} value="Inter" />
+            <FrameworkCombobox id="font-body" label="Body family" placeholder="Font name" groups={fontGroups("body")} value="Inter" />
           </div>
           <div class="framework-font-field">
             <input type="hidden" value="Inter" data-type-heading-family />
-            <FrameworkCombobox id="font-heading" label="Heading family" placeholder="Google Fonts" groups={fontGroups("heading")} value="Inter" />
+            <FrameworkCombobox id="font-heading" label="Heading family" placeholder="Font name" groups={fontGroups("heading")} value="Inter" />
           </div>
           <div class="framework-font-field">
             <input type="hidden" value="Roboto Mono" data-type-code-family />
-            <FrameworkCombobox id="font-code" label="Code family" placeholder="Google Fonts" groups={fontGroups("code")} value="Roboto Mono" />
+            <FrameworkCombobox id="font-code" label="Code family" placeholder="Font name" groups={fontGroups("code")} value="Roboto Mono" />
           </div>
         </div>
         <label class="framework-field framework-field--stack"><span>Naming convention</span><span class="framework-control"><input type="text" value="text" data-type-name /></span></label>

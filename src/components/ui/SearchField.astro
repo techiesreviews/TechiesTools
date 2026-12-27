@@ -5,13 +5,13 @@ import Kbd from "./Kbd.astro";
 interface Props {
   placeholder?: string;
   shortcut?: string;
-  showShortcuts: boolean;
+  showShortcuts?: boolean;
 }
 
 const {
   placeholder = "Search apps and pages...",
   shortcut = "Ctrl K",
-  showShortcuts,
+  showShortcuts = true,
 } = Astro.props;
 ---
 
