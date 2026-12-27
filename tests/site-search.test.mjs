@@ -72,3 +72,9 @@ test("the contrast repair button names the change it applies", () => {
   const dialog = read("src", "components", "dashboard", "FrameworkExportDialog.astro");
   assert.ok(dialog.includes('button.textContent = `Apply ${repair.tokenId}'));
 });
+
+test("Framework pickers keep their result counts without a keyboard footer", () => {
+  const picker = read("src", "components", "dashboard", "FrameworkCombobox.astro");
+  assert.match(picker, /data-combobox-count/);
+  assert.doesNotMatch(picker, /↑↓ navigate|Enter select|Esc close/);
+});
