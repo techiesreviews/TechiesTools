@@ -78,3 +78,11 @@ test("Framework pickers keep their result counts without a keyboard footer", () 
   assert.match(picker, /data-combobox-count/);
   assert.doesNotMatch(picker, /↑↓ navigate|Enter select|Esc close/);
 });
+
+test("keyboard focus outlines the complete Framework picker", () => {
+  const picker = read("src", "components", "dashboard", "FrameworkCombobox.astro");
+  const rule = picker.match(/\.framework-combobox__control:has\(input:focus-visible\)\s*\{([^}]+)\}/);
+  assert.ok(rule, "Tabbing into the input should highlight its whole control");
+  assert.match(rule[1], /outline:\s*2px solid var\(--settings-bar-accent, var\(--semantic-focus\)\)/);
+  assert.match(rule[1], /outline-offset:\s*2px/);
+});
