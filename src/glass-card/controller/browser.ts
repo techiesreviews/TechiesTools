@@ -1,3 +1,4 @@
+import { mergeChangedFields } from "../../shared/changed-fields.ts";
 import { compileGlassCard, type GlassCardCompilation } from "../compiler.ts";
 import { packageGlassCardArtifacts } from "../package-artifacts.ts";
 import { defaultGlassCardSettings, sanitizeGlassCardSettings, type GlassCardSettings } from "../model.ts";
@@ -34,6 +35,9 @@ try {
 } catch {
   state = { ...defaultGlassCardSettings };
 }
+
+// Input events preview a value before change commits it.
+let previous = state;
 
 const formatOutput = (key: keyof GlassCardSettings, value: GlassCardSettings[keyof GlassCardSettings]) => {
   if (key === "lightColor") return String(value).toUpperCase();
@@ -119,7 +123,10 @@ const flushRender = () => {
 
 const persist = () => {
   try {
-    localStorage.setItem(GLASS_CARD_STORAGE_KEY, serializeGlassCardSettings(state));
+    const latest = parseStoredGlassCardSettings(localStorage.getItem(GLASS_CARD_STORAGE_KEY));
+    const merged = mergeChangedFields(latest, previous, state);
+    localStorage.setItem(GLASS_CARD_STORAGE_KEY, serializeGlassCardSettings(merged));
+    previous = state = merged;
   } catch {
     // Storage may be unavailable in privacy modes; the current session still works.
   }
@@ -131,8 +138,8 @@ const updateSetting = (input: HTMLInputElement, commit: boolean) => {
   if (key === "lightColor" && !/^#[\da-f]{6}$/i.test(input.value)) return;
   const value = key === "lightColor" ? input.value : Number(input.value);
   state = sanitizeGlassCardSettings({ ...state, [key]: value });
-  scheduleRender();
   if (commit) persist();
+  scheduleRender();
 };
 
 for (const input of inputs) {
@@ -170,16 +177,16 @@ const finishPointer = (event: PointerEvent) => {
   updateLightFromPointer(event);
   if (handle?.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
   activePointer = null;
-  flushRender();
   persist();
+  flushRender();
 };
 
 const cancelPointer = (event: PointerEvent) => {
   if (activePointer !== event.pointerId) return;
   if (handle?.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
   activePointer = null;
-  flushRender();
   persist();
+  flushRender();
 };
 
 handle?.addEventListener("pointerup", finishPointer);
@@ -197,8 +204,8 @@ handle?.addEventListener("keydown", (event) => {
   if (!offset) return;
   event.preventDefault();
   state = sanitizeGlassCardSettings({ ...state, lightX: state.lightX + offset[0], lightY: state.lightY + offset[1] });
-  render();
   persist();
+  render();
 });
 
 document.querySelector<HTMLButtonElement>("[data-glass-reset]")?.addEventListener("click", () => {
@@ -209,6 +216,7 @@ document.querySelector<HTMLButtonElement>("[data-glass-reset]")?.addEventListene
   render();
   try {
     localStorage.removeItem(GLASS_CARD_STORAGE_KEY);
+    previous = state;
   } catch {
     // Storage may be unavailable.
   }
@@ -218,8 +226,8 @@ settingsRoot?.addEventListener("settings-segmented:change", (event) => {
   const detail = (event as CustomEvent<{ name?: string; value?: string }>).detail;
   if (detail.name !== "scene" || !detail.value) return;
   state = sanitizeGlassCardSettings({ ...state, scene: detail.value as GlassCardSettings["scene"] });
-  render();
   persist();
+  render();
 });
 
 const setStatus = (message: string) => {
