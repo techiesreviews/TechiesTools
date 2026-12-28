@@ -475,3 +475,46 @@ test("a rejected edit keeps the compiler's problems for other rules in the curre
   controller.editRuleDeclarations("button", "hover", "color: red; }");
   assert.ok(baseIssue(controller.current()), "the rejected edit on button/hover keeps the button/base problem");
 });
+
+test("repairing Button contrast keeps Link CSS and newer Button declarations from another tab", () => {
+  const { storage } = memoryStorage();
+  const tab = () => createFrameworkController({
+    ...input(), primitiveDefaults: { ...primitiveDefaults, "semantic.action": "#ffffff" },
+  }, { storage, catalog });
+  const a = tab(), b = tab();
+  const repair = b.current().accessibilityAdvisories.find(item => item.id === "button-base-text")
+    .repairs.find(item => item.property === "color");
+  for (const id of ["a", "button"]) {
+    a.editRuleDeclarations(id, "base", a.ruleDeclarationSource(id, "base").data + "\nopacity: 0.8;");
+  }
+  assert.match(tab().ruleDeclarationSource("a", "base").data, /opacity/);
+  const repaired = b.acceptAccessibilityRepair(repair);
+  assert.equal(repaired.accessibilityAdvisories.some(item => item.id === repair.checkId), false);
+  const reloaded = tab();
+  for (const id of ["a", "button"]) assert.match(reloaded.ruleDeclarationSource(id, "base").data, /opacity/);
+});
+
+test("a generated control preserves another tab's CSS when it returns to its default", () => {
+  const { storage } = memoryStorage();
+  const tab = () => createFrameworkController(input(), { storage, catalog });
+  const a = tab(), b = tab();
+  a.editRuleDeclarations("a", "hover", "opacity: 0.8;");
+  assert.match(tab().ruleDeclarationSource("a", "hover").data, /opacity/);
+  b.select("a", "base", "text-decoration-line", { kind: "choice", value: "underline" });
+  assert.match(tab().ruleDeclarationSource("a", "hover").data, /opacity/);
+});
+
+test("an old contrast suggestion cannot replace a newer colour on the same rule", () => {
+  const { storage } = memoryStorage();
+  const tab = () => createFrameworkController({
+    ...input(), primitiveDefaults: { ...primitiveDefaults, "semantic.action": "#ffffff" },
+  }, { storage, catalog });
+  const a = tab(), b = tab();
+  const repair = b.current().accessibilityAdvisories.find(item => item.id === "button-base-text")
+    .repairs.find(item => item.property === "color");
+  const source = a.ruleDeclarationSource("button", "base").data.replace("color: var(--semantic-surface);", "color: var(--semantic-text);");
+  a.editRuleDeclarations("button", "base", source);
+  const result = b.acceptAccessibilityRepair(repair);
+  assert.ok(result.diagnostics.some(item => item.code === "accessibility.repair-invalid"));
+  assert.equal(tab().ruleDeclarationSource("button", "base").data, source);
+});

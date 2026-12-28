@@ -168,7 +168,7 @@ export const nextElementSelection = (
   else delete values[property];
   if (Object.keys(values).length) entry.rules[rulePath] = values;
   else delete entry.rules[rulePath];
-  if (Object.keys(entry.rules).length) next.entries[definition.id] = entry;
+  if (Object.keys(entry.rules).length || entry.css) next.entries[definition.id] = entry;
   else delete next.entries[definition.id];
   return { success: true, store: next };
 };
