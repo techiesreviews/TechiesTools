@@ -204,7 +204,8 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
         property,
       }]);
       const tokenRegistry = new Map(current.resolved.primitives.map((token) => [token.id, token.type] as const));
-      const next = nextElementSelection(diffs, definition, rulePath, property, value, tokenRegistry);
+      const latest = loadFrameworkPreferences({ ...configuredStore(), tokenRegistry }).elementDiffs;
+      const next = nextElementSelection(latest, definition, rulePath, property, value, tokenRegistry);
       if (!next.success) return rejected(next.diagnostics);
       const attempt = compileCandidate(next.store);
       if (!complete(attempt)) return applyAttempt(attempt);
@@ -310,7 +311,10 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
     },
     validateForExport: () => applyAttempt(compileCandidate(diffs, loaded.diagnostics)),
     acceptAccessibilityRepair: (repair) => {
-      const prepared = prepareAccessibilityRepair({ framework: current.resolved, repair });
+      const tokenRegistry = new Map(current.resolved.primitives.map((token) => [token.id, token.type] as const));
+      const latest = loadFrameworkPreferences({ ...configuredStore(), tokenRegistry }).elementDiffs;
+      const framework = compileCandidate(latest).resolved;
+      const prepared = prepareAccessibilityRepair({ framework, repair });
       if (!prepared.success) return rejected(prepared.diagnostics);
       const definition = findDefinition(prepared.data.elementId);
       if (!definition) return rejected([{
@@ -322,13 +326,12 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
         severity: "warning",
         portability: "app-only",
       }]);
-      const tokenRegistry = new Map(current.resolved.primitives.map((token) => [token.id, token.type] as const));
-      const cssSource = diffs.entries[prepared.data.elementId]?.css?.[prepared.data.rulePath];
+      const cssSource = latest.entries[prepared.data.elementId]?.css?.[prepared.data.rulePath];
       let next;
       if (cssSource !== undefined) {
-        const parsed = parseRuleDeclarations({ catalog: input.catalog, rulePath: prepared.data.rulePath, source: cssSource, tokens: current.resolved.primitives });
+        const parsed = parseRuleDeclarations({ catalog: input.catalog, rulePath: prepared.data.rulePath, source: cssSource, tokens: framework.primitives });
         if (!parsed.success) return rejected(parsed.diagnostics);
-        const tokenVariables = new Map(current.resolved.primitives.map((token) => [token.id, token.cssName]));
+        const tokenVariables = new Map(framework.primitives.map((token) => [token.id, token.cssName]));
         const repairedValue = valueToCss(prepared.data.value, tokenVariables);
         if (!repairedValue) return rejected([{
           code: "controller.repair-value",
@@ -343,11 +346,11 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
         const repairedSource = parsed.data.declarations
           .map((declaration, index) => `${declaration.property}: ${index === effectiveTargetIndex ? repairedValue : declaration.value}${declaration.important ? " !important" : ""};`)
           .join("\n");
-        const starter = serializeRuleDeclarations({ catalog: input.catalog, rulePath: prepared.data.rulePath, tokens: current.resolved.primitives });
+        const starter = serializeRuleDeclarations({ catalog: input.catalog, rulePath: prepared.data.rulePath, tokens: framework.primitives });
         if (!starter.success) return rejected(starter.diagnostics);
-        next = nextRuleDeclarationSource(diffs, definition, prepared.data.rulePath, repairedSource, starter.data);
+        next = nextRuleDeclarationSource(latest, definition, prepared.data.rulePath, repairedSource, starter.data);
       } else {
-        next = nextElementSelection(diffs, definition, prepared.data.rulePath, prepared.data.property, prepared.data.value, tokenRegistry);
+        next = nextElementSelection(latest, definition, prepared.data.rulePath, prepared.data.property, prepared.data.value, tokenRegistry);
         if (!next.success) return rejected(next.diagnostics);
         next = next.store;
       }

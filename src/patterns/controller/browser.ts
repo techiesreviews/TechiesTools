@@ -1,4 +1,5 @@
 import "../../shared/css-tree-eager.ts";
+import { mergeChangedFields } from "../../shared/changed-fields.ts";
 import {
   compilePattern,
   defaultPatternState,
@@ -191,11 +192,23 @@ const applyState = (nextState: Parameters<typeof compilePattern>[1], options: { 
   }
 };
 
+const latestState = () => {
+  if (!definition) return state;
+  try {
+    return parseStoredPatternState(definition, localStorage.getItem(patternStorageKey(definition)));
+  } catch {
+    return state;
+  }
+};
+
 const applyCss = (value: string, syncEditors = false) => {
   if (!definition) return false;
   const result = setPatternStylesheet(definition, state, value);
   if (!result.success) { showProblem(problem ?? undefined, editor ?? undefined, result.message); if (status) status.textContent = "Preview is keeping the last valid CSS."; return false; }
-  applyState(result.state, { syncEditors, clearProblems:false });
+  // Parse against the namespace on screen, then keep unrelated saved fields.
+  const latest = latestState();
+  const next = mergeChangedFields(latest, state, result.state);
+  applyState({ ...next, attributes: latest.attributes }, { syncEditors, clearProblems:false });
   showProblem(problem ?? undefined, editor ?? undefined, null);
   return true;
 };
@@ -204,7 +217,7 @@ const applyHtml = (value: string, syncEditors = false) => {
   if (!definition) return false;
   const result = setPatternHtml(definition, state, value);
   if (!result.success) { showProblem(htmlProblem ?? undefined, htmlSource ?? undefined, result.message); if (status) status.textContent = "Preview is keeping the last valid HTML."; return false; }
-  applyState(result.state, { syncEditors, clearProblems:false });
+  applyState({ ...latestState(), htmlSource: result.state.htmlSource }, { syncEditors, clearProblems:false });
   showProblem(htmlProblem ?? undefined, htmlSource ?? undefined, null);
   return true;
 };
@@ -237,13 +250,7 @@ const copyText = async (value: string, successMessage: string) => {
 };
 
 if (root && definition && editor && htmlSource && liveCss) {
-  let stored = defaultPatternState(definition);
-  try {
-    stored = parseStoredPatternState(definition, localStorage.getItem(patternStorageKey(definition)));
-  } catch {
-    // Keep the package default when storage is unavailable.
-  }
-  applyState(stored, { persist: false });
+  applyState(latestState(), { persist: false });
 
   editor.addEventListener("input", applyCssProjection);
   htmlSource.addEventListener("input", applyHtmlProjection);
@@ -252,7 +259,7 @@ if (root && definition && editor && htmlSource && liveCss) {
     const detail = (event as CustomEvent<{ name?: string; value?: string }>).detail;
     const controlId = detail.name?.replace("pattern-control-", "");
     if (!controlId || !detail.value || !definition.controls.some(({ id }) => id === controlId)) return;
-    applyState(setPatternStateControl(definition, state, controlId, detail.value));
+    applyState(setPatternStateControl(definition, latestState(), controlId, detail.value));
   });
 
   reset?.addEventListener("click", () => {
@@ -342,7 +349,7 @@ if (root && definition && editor && htmlSource && liveCss) {
     root.querySelectorAll<HTMLElement>("[data-pattern-export-card]").forEach((card) => { const kind = card.dataset.patternExportCard as "css" | "html"; const name = card.querySelector("strong"); if (name) name.textContent = artifactName(kind); });
   };
   exportName?.addEventListener("change", () => {
-    applyState(setPatternExportName(definition, state, exportName.value));
+    applyState(setPatternExportName(definition, latestState(), exportName.value));
     renderExport();
   });
   const setExportStatus = (message:string) => { if (exportStatus) exportStatus.textContent = message; };
@@ -358,7 +365,7 @@ if (root && definition && editor && htmlSource && liveCss) {
 
   window.addEventListener("storage", (event) => {
     if (event.key === patternStorageKey(definition)) {
-      applyState(parseStoredPatternState(definition, event.newValue), { persist: false });
+      applyState(latestState(), { persist: false });
     }
   });
 }
