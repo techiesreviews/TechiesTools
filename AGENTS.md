@@ -1,6 +1,7 @@
 # Agent collaboration policy
 
 These instructions apply to every coding or design agent working in this repository.
+See [State machines](docs/state-machines.md) for transitions and their tests.
 
 Before meaningful Framework work, read `CONTEXT.md`, `docs/framework/`, and relevant accepted ADRs in `docs/adr/`. Flag conflicts between requested behavior, documented language, and current code before implementation.
 
