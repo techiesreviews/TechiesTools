@@ -157,6 +157,7 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
 </SettingsBar>
 
 <script>
+  import { colorKey, mergeState, updatedSettings, type FrameworkState } from "../../framework/preferences/ui.ts";
   import { googleFontPreviewStylesheetUrl, type GoogleFontPreviewRequest } from "../../framework/fonts/preview.ts";
   import {
     FRAMEWORK_LEGACY_STORAGE_KEY,
@@ -281,7 +282,7 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
     "data-spacing-name", "data-spacing-min", "data-spacing-max", "data-spacing-min-ratio", "data-spacing-max-ratio", "data-spacing-index",
   ];
   const manualAttributes = ["data-manual-type", "data-manual-radius", "data-manual-spacing"];
-  const appendColorRow = (name: string, hex: string) => {
+  const appendColorRow = (name: string, hex: string, id: string = crypto.randomUUID()) => {
     if (!colorTemplate || !colorList) return;
     colorCount += 1;
     const fragment = colorTemplate.content.cloneNode(true) as DocumentFragment;
@@ -299,7 +300,7 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
     if (nameInput) nameInput.value = name;
     if (hexInput) hexInput.value = normalized;
     if (picker) picker.value = normalized;
-    if (row) ensureColorId(row);
+    if (row) row.dataset.colorId = id;
     colorList.append(fragment);
   };
   const collectState = () => {
@@ -317,45 +318,12 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
       controls,
       manual,
       modes,
-      semantics: Object.fromEntries([...(root?.querySelectorAll<HTMLSelectElement>("[data-semantic-role]") ?? [])].map((select) => [select.dataset.semanticRole ?? "primary", select.value])),
+      semantics: Object.fromEntries([...(root?.querySelectorAll<HTMLSelectElement>("[data-semantic-role]") ?? [])].map((select) => [select.dataset.semanticRole ?? "primary", select.dataset.pendingValue || select.value])),
       openAccordion: root?.querySelector<HTMLElement>("[data-framework-accordion] [data-accordion-trigger][aria-expanded='true']")?.closest<HTMLElement>("[data-framework-accordion]")?.dataset.frameworkAccordion ?? null,
       elements: elementUiState,
-      colors: colorRows().map((row, index) => ({ name: row.querySelector<HTMLInputElement>("[data-color-name]")?.value || `Color ${index + 1}`, hex: normalizeHex(row.querySelector<HTMLInputElement>("[data-color-hex]")?.value || "#2563EB") })),
+      colors: colorRows().map((row, index) => ({ id: ensureColorId(row), name: row.querySelector<HTMLInputElement>("[data-color-name]")?.value || `Color ${index + 1}`, hex: normalizeHex(row.querySelector<HTMLInputElement>("[data-color-hex]")?.value || "#2563EB") })),
     };
   };
-  type FrameworkState = ReturnType<typeof collectState>;
-  type FrameworkStateDiff = {
-    version: 1;
-    controls?: Record<string, string | boolean>;
-    manual?: Record<string, string>;
-    modes?: Record<string, string>;
-    semantics?: Record<string, string>;
-    openAccordion?: string | null;
-    elements?: { selectedElement:string|null; treatmentRule:string|null };
-    colors?: FrameworkState["colors"];
-  };
-  const recordDiff = <T,>(current: Record<string, T>, baseline: Record<string, T>) => Object.fromEntries(Object.entries(current).filter(([key, value]) => baseline[key] !== value));
-  const stateDiff = (current: FrameworkState, baseline: FrameworkState): FrameworkStateDiff => {
-    const diff: FrameworkStateDiff = { version: 1 };
-    const controls = recordDiff(current.controls, baseline.controls); if (Object.keys(controls).length) diff.controls = controls;
-    const manual = recordDiff(current.manual, baseline.manual); if (Object.keys(manual).length) diff.manual = manual;
-    const modes = recordDiff(current.modes, baseline.modes); if (Object.keys(modes).length) diff.modes = modes;
-    const semantics = recordDiff(current.semantics, baseline.semantics); if (Object.keys(semantics).length) diff.semantics = semantics;
-    if (current.openAccordion !== baseline.openAccordion) diff.openAccordion = current.openAccordion;
-    if (JSON.stringify(current.elements) !== JSON.stringify(baseline.elements)) diff.elements = current.elements;
-    if (JSON.stringify(current.colors) !== JSON.stringify(baseline.colors)) diff.colors = current.colors;
-    return diff;
-  };
-  const mergeState = (baseline: FrameworkState, diff: FrameworkStateDiff): FrameworkState => ({
-    ...baseline,
-    controls: { ...baseline.controls, ...(diff.controls ?? {}) },
-    manual: { ...baseline.manual, ...(diff.manual ?? {}) },
-    modes: { ...baseline.modes, ...(diff.modes ?? {}) },
-    semantics: { ...baseline.semantics, ...(diff.semantics ?? {}) },
-    openAccordion: Object.hasOwn(diff, "openAccordion") ? diff.openAccordion ?? null : baseline.openAccordion,
-    elements: diff.elements ?? baseline.elements,
-    colors: diff.colors ?? baseline.colors,
-  });
   const applyState = (state: FrameworkState) => {
     if (!root || state.version !== 1) return;
     Object.entries(state.controls ?? {}).forEach(([attribute, value]) => {
@@ -378,13 +346,14 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
       ...color,
       name: index === 0 && color.name.trim().toLowerCase() === "primary color" ? "Primary" : color.name,
     }));
+    if (firstRow) firstRow.dataset.colorId = colorKey(colors[0], 0);
     const firstName = firstRow?.querySelector<HTMLInputElement>("[data-color-name]");
     const firstHex = firstRow?.querySelector<HTMLInputElement>("[data-color-hex]");
     const firstPicker = firstRow?.querySelector<HTMLInputElement>("[data-color-picker]");
     if (firstName) firstName.value = colors[0].name;
     if (firstHex) firstHex.value = normalizeHex(colors[0].hex);
     if (firstPicker) firstPicker.value = normalizeHex(colors[0].hex);
-    colors.slice(1).forEach((color) => appendColorRow(color.name, color.hex));
+    colors.slice(1).forEach((color, i) => appendColorRow(color.name, color.hex, colorKey(color, i + 1)));
     root.querySelectorAll<HTMLSelectElement>("[data-semantic-role]").forEach((select) => {
       select.dataset.pendingValue = state.semantics?.[select.dataset.semanticRole ?? "primary"] ?? "";
     });
@@ -409,12 +378,18 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
     syncFontPickers();
     window.setTimeout(() => window.dispatchEvent(new CustomEvent("framework-elements:apply-ui-state", { detail: elementUiState })), 0);
   };
-  const persistState = () => {
+  const persistState = (section?: "openAccordion" | "elements") => {
     try {
-      const diff = stateDiff(collectState(), defaultState);
-      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      const current = collectState();
+      const next = section ? { ...previousState, [section]: current[section] } : current;
+      const source = localStorage.getItem(UI_DIFF_KEY);
+      let saved;
+      try { saved = JSON.parse(source ?? "null"); } catch { /* Replace malformed settings. */ }
+      const diff = updatedSettings(defaultState, previousState, next, saved ?? { version: 1 });
       if (Object.keys(diff).length > 1) localStorage.setItem(UI_DIFF_KEY, JSON.stringify(diff));
       else localStorage.removeItem(UI_DIFF_KEY);
+      previousState = next;
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch { /* Storage may be unavailable. */ }
   };
   const openInitialColors = () => {
@@ -664,11 +639,12 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
   };
   publishColors();
   const defaultState = collectState();
+  let previousState = defaultState;
   window.addEventListener("framework-elements:state-change", (event) => {
     const detail = (event as CustomEvent<ElementUiState>).detail;
     if (!detail || (detail.selectedElement !== null && typeof detail.selectedElement !== "string") || (detail.treatmentRule !== null && typeof detail.treatmentRule !== "string")) return;
     elementUiState = { selectedElement:detail.selectedElement, treatmentRule:detail.treatmentRule };
-    persistState();
+    persistState("elements");
   });
   let restoredState = false;
   let migratedLegacyState = false;
@@ -680,6 +656,7 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
   } catch { /* Invalid or unavailable storage falls back to defaults. */ }
   if (!restoredState) openInitialColors();
   if (migratedLegacyState) persistState();
+  else previousState = collectState();
   window.addEventListener("framework-primitives:request-baseline", () => {
     const current = collectState();
     applyState(defaultState);
@@ -688,7 +665,7 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
     publishAll();
   });
   window.addEventListener("framework-export:request", () => publishAll());
-  root?.addEventListener("settings-accordion:change", persistState);
+  root?.addEventListener("settings-accordion:change", () => persistState("openAccordion"));
 
   root?.querySelectorAll<HTMLButtonElement>("[data-system-mode]").forEach((button) => button.addEventListener("click", () => {
     const system = button.dataset.systemMode ?? "type";
@@ -778,7 +755,7 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
     window.dispatchEvent(new CustomEvent("framework-elements:reset-framework"));
     applyState(defaultState);
     publishAll();
-    persistState();
+    previousState = collectState();
   });
   loadGoogleFonts();
   window.setTimeout(publishAll, 0);

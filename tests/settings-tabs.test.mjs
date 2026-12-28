@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mergeState, updatedSettings } from "../src/framework/preferences/ui.ts";
+
+const defaults = {
+  version: 1, controls: { type: "Inter", radius: "2" }, manual: {}, modes: {}, semantics: {},
+  openAccordion: null, elements: { selectedElement: null, treatmentRule: null },
+  colors: [{ name: "Primary", hex: "#2563EB" }],
+};
+const saved = { version: 1, controls: { type: "Mono" }, colors: [{ name: "Primary", hex: "#FF0000" }] };
+
+test("opening a panel in an older tab keeps the saved v1 palette and type", () => {
+  const diff = updatedSettings(defaults, defaults, { ...defaults, openAccordion: "type" }, saved);
+  assert.deepEqual(diff, { ...saved, openAccordion: "type" });
+});
+
+test("a local edit back to defaults keeps newer controls, manual values and colour fields", () => {
+  const previous = mergeState(defaults, { controls: { radius: "4" } });
+  const current = { ...defaults, manual: { spacing: "8" }, colors: [{ ...defaults.colors[0], name: "Brand" }] };
+  const diff = updatedSettings(defaults, previous, current, {
+    ...saved, controls: { ...saved.controls, radius: "4" }, manual: { type: "15" },
+  });
+  assert.deepEqual(diff.controls, { type: "Mono" });
+  assert.deepEqual(diff.manual, { type: "15", spacing: "8" });
+  assert.equal(diff.colors[0].hex, "#FF0000");
+  assert.equal(diff.colors[0].name, "Brand");
+});
+
+test("adding a colour keeps a concurrent addition and does not restore a removed row", () => {
+  const extra = { name: "Extra", hex: "#123456", id: "extra" };
+  const previous = { ...defaults, colors: [...defaults.colors, extra] };
+  const added = { ...extra, id: "local" };
+  const remote = { ...extra, id: "remote" };
+  const diff = updatedSettings(defaults, previous, { ...previous, colors: [...previous.colors, added] },
+    { version: 1, colors: [...defaults.colors, remote] });
+  assert.deepEqual(diff.colors.map(row => row.id), ["palette-1", "remote", "local"]);
+});
+
+test("the compiled settings keep another tab's changes when a preview updates", async () => {
+  const { createFrameworkController } = await import("../src/framework/controller/index.ts");
+  const { buildElementCatalog } = await import("../src/framework/catalog/index.ts");
+  const { loadFrameworkPreferences } = await import("../src/framework/preferences/index.ts");
+  const catalog = buildElementCatalog({ guidance: [], treatments: [], tokens: new Map() }).data;
+  const values = new Map();
+  const storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key),
+  };
+  const tab = () => createFrameworkController({ catalog, sourceRevision: "test", identity: { id: "demo", name: "Demo" } }, { storage });
+  const a = tab(), b = tab();
+  const baseline = { variables: { "--radius": "1px", "--spacing": "2px" } };
+  a.updatePrimitives({ variables: { ...baseline.variables, "--radius": "5px" } }, baseline);
+  b.updatePrimitives({ variables: { ...baseline.variables, "--spacing": "6px" } }, baseline);
+  assert.deepEqual(loadFrameworkPreferences({ storage, catalog }).primitiveDiffs,
+    { "variable.radius": "5px", "variable.spacing": "6px" });
+});
+
+test("returning a v1 colour to its default clears the palette difference", () => {
+  const initial = { ...defaults, colors: [{ id: "palette-1", ...defaults.colors[0] }] };
+  const previous = { ...initial, colors: [{ id: "palette-1", ...saved.colors[0] }] };
+  const diff = updatedSettings(initial, previous, initial, saved);
+  assert.equal(diff.colors, undefined);
+});

@@ -1,9 +1,11 @@
+import { mergeChangedFields } from "../../shared/changed-fields.ts";
 import { compileDraftSpecimen, compileFramework, primitiveTokensFromSnapshot, type CompileFrameworkInput, type FrameworkCompilation, type PrimitiveSnapshot } from "../compiler/index.ts";
 import { effectiveDeclarationIndex } from "../css-declarations/index.ts";
 import { parseRuleDeclarations, serializeRuleDeclarations } from "../element-authoring/index.ts";
 import { deepFreeze, valueToCss, type Diagnostic, type ParseResult, type SelectedValue } from "../model/index.ts";
 import {
   loadFrameworkPreferences,
+  loadPrimitiveDiffs,
   loadRuleDrafts,
   nextElementSelection,
   nextRuleDeclarationSource,
@@ -72,6 +74,7 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
   let drafts = loadRuleDrafts(configuredStore());
   let diffs = initialInput.elementDiffs ?? loaded.elementDiffs;
   let primitiveDiffs = { ...(initialInput.primitiveDiffs ?? {}), ...loaded.primitiveDiffs };
+  let previousPrimitives = primitiveDiffs;
   const cleanInitial = compileFramework({ ...input, elementDiffs: diffs, primitiveDiffs });
   // Rules whose invalid draft browser storage refused: the draft lives only in
   // memory, and its CSS error says so until it saves, clears, or its element is reset.
@@ -289,12 +292,18 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
     updatePrimitives: (snapshot, baseline) => {
       if (baseline) {
         const defaults = new Map(primitiveTokensFromSnapshot(baseline).map((token) => [token.id, token.value]));
-        const next = Object.fromEntries(primitiveTokensFromSnapshot(snapshot)
+        const tokens = primitiveTokensFromSnapshot(snapshot);
+        const next = Object.fromEntries(tokens
           .filter((token) => defaults.get(token.id) !== token.value)
           .map((token) => [token.id, token.value]));
-        const saved = savePrimitiveDiffs(next, configuredStore());
+        const latest = loadPrimitiveDiffs(configuredStore()).primitiveDiffs;
+        const merged = mergeChangedFields(latest, previousPrimitives, next);
+        const saved = savePrimitiveDiffs(merged, configuredStore());
         if (!saved.ok) return rejected(saved.diagnostics);
-        primitiveDiffs = next;
+        previousPrimitives = next;
+        // Only compile tokens this tab can display. Keep other tabs' new tokens on disk.
+        const ids = new Set(tokens.map(token => token.id));
+        primitiveDiffs = Object.fromEntries(Object.entries(merged).filter(([id]) => ids.has(id)));
       }
       input = { ...input, primitiveSnapshot: snapshot, primitiveTokens: undefined, primitiveDefaults: undefined };
       return applyAttempt(compileCandidate());

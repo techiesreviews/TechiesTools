@@ -114,17 +114,22 @@ const writeElements = (value: ElementOverrideStore, store?: Partial<PreferenceSt
 export type LoadedPreferences = { elementDiffs: ElementOverrideStore; primitiveDiffs: Record<string, string>; diagnostics: readonly Diagnostic[] };
 export const loadFrameworkPreferences = (store?: Partial<PreferenceStore>): LoadedPreferences => {
   const loaded = readElements(store);
+  const primitives = loadPrimitiveDiffs(store);
+  return { elementDiffs: loaded.store, primitiveDiffs: primitives.primitiveDiffs, diagnostics: [...loaded.diagnostics, ...primitives.diagnostics] };
+};
+
+export const loadPrimitiveDiffs = (store?: Partial<PreferenceStore>): Pick<LoadedPreferences, "primitiveDiffs" | "diagnostics"> => {
   const resolved = resolve(store);
-  if (!resolved) return { elementDiffs: loaded.store, primitiveDiffs: {}, diagnostics: loaded.diagnostics };
+  if (!resolved) return { primitiveDiffs: {}, diagnostics: [] };
   try {
     const source = resolved.storage.getItem(PRIMITIVE_KEY);
-    if (!source) return { elementDiffs: loaded.store, primitiveDiffs: {}, diagnostics: loaded.diagnostics };
+    if (!source) return { primitiveDiffs: {}, diagnostics: [] };
     const primitive = parsePrimitiveOverrides(JSON.parse(source));
     return primitive.success
-      ? { elementDiffs: loaded.store, primitiveDiffs: { ...primitive.data.values }, diagnostics: loaded.diagnostics }
-      : { elementDiffs: loaded.store, primitiveDiffs: {}, diagnostics: [...loaded.diagnostics, ...primitive.diagnostics] };
+      ? { primitiveDiffs: { ...primitive.data.values }, diagnostics: [] }
+      : { primitiveDiffs: {}, diagnostics: primitive.diagnostics };
   } catch {
-    return { elementDiffs: loaded.store, primitiveDiffs: {}, diagnostics: [...loaded.diagnostics, { code: "primitive-store.quarantined", message: "Saved Primitive differences could not be parsed.", repair: "Reset Primitive preferences.", channels: ["preview", "tokens", "elements", "context"] }] };
+    return { primitiveDiffs: {}, diagnostics: [{ code: "primitive-store.quarantined", message: "Saved Primitive differences could not be parsed.", repair: "Reset Primitive preferences.", channels: ["preview", "tokens", "elements", "context"] }] };
   }
 };
 
