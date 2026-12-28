@@ -1,0 +1,45 @@
+# State machines
+
+Update the matching section and test when you change a transition. Test filenames refer to `tests/`.
+
+## Framework settings
+
+`mergeState` restores saved differences over starter defaults. `persistState` saves only the open panel or selected element on navigation. For design edits, `updatedSettings` compares this tab's controls with their previous values and applies the changes to the latest saved settings. `mergeColors` matches palette rows by ID, using their original position for older saves. `updatePrimitives` merges changes to calculated values too. Framework Reset clears saved differences.
+
+Tests include `settings-tabs.test.mjs` and `settings-bar.test.mjs`.
+
+## Element CSS
+
+`editRuleDeclarations` saves valid CSS by rule path. Invalid text becomes a draft and Preview keeps the last valid result. If storage refuses a draft or its removal, the editor reports it. `select` and `acceptAccessibilityRepair` read the latest saved rules. `prepareAccessibilityRepair` checks both measured declarations before applying a suggestion. `resetElement` and `resetGroup` clear only the matching edits and drafts. `resetFramework` clears them all.
+
+Tests include `framework-elements.test.mjs` and `accessibility-repair.test.mjs`.
+
+## Framework startup
+
+`createStartupQueue` starts immediately unless saved edits require the CSS parser. `afterStart` queues events in order while startup or a parser download is pending. A failed download allows a retry. `catchUpDroppedEdits` replays skipped edits before export. Export waits until the edits apply or a reset clears them.
+
+See `site-speed.test.mjs`.
+
+## Export and contrast
+
+`continueWithContrastDecision` calls `validate`. An unapplied edit or unavailable file stops the action. A contrast advisory holds the action in `pendingExport`. Accepting a repair runs the checks again. `cancelImprovements` continues without a repair. Closing the main export dialog clears the pending action.
+
+See `site-speed.test.mjs`, `framework-export-artifacts.test.mjs` and `accessibility-repair.test.mjs`.
+
+## Pattern editor
+
+`applyCss` and `applyHtml` keep the last valid preview while text is invalid. Valid edits, appearance controls and export names use `latestState` to preserve other saved fields. `applyState` refreshes the same pattern after a storage event without writing it back. Reset removes the saved pattern and restores its defaults.
+
+See `pattern-tabs.test.mjs` and `pattern-packages.test.mjs`.
+
+## Glass card
+
+`parseStoredGlassCardSettings` starts with saved values or defaults. `updateSetting` previews input and saves on change. Light movement saves on pointer release, cancellation or an arrow key. Scene selection saves immediately. `persist` merges changed fields into the latest saved card. Reset removes the saved card.
+
+See `glass-tabs.test.mjs` and `glass-card.test.mjs`.
+
+## Agent work graph
+
+`validateAgentGraph` checks pending, in-progress, completed, blocked and cancelled tasks. `readyAgentNodes` offers pending tasks once their dependencies have evidence of completion or an approved human decision. It allows only one production writer at a time.
+
+See `agent-graph.test.mjs`.
