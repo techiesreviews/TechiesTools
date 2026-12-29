@@ -108,6 +108,7 @@ export function requestSettingsReset(button: HTMLElement, stores: SettingsStore[
 
   const show = (changed: boolean) => {
     const { copies } = snapshot;
+    message.ariaLive = changed ? "polite" : null;
     confirm.textContent = copies.size ? "Delete original and reset" : "Reset anyway";
     message.textContent = (changed ? "The saved settings changed. " : "") + (copies.size
       ? "Your browser has no room to keep a copy of the old settings. Reset will permanently delete them."
