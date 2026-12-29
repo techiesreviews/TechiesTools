@@ -10,7 +10,7 @@ See `settings-tabs.test.mjs`, `framework-elements.test.mjs`, `framework-site-the
 
 ## Framework settings
 
-`mergeState` restores saved differences over starter defaults. `persistState` saves only the open panel or selected element on navigation. For design edits, `updatedSettings` compares this tab's controls with their previous values and applies the changes to the latest saved settings. `mergeColors` matches palette rows by ID, using their original position for older saves. `updatePrimitives` applies only this tab's changes to the latest saved values, keeping other edits from open tabs. Until reload, the Framework settings bar, Preview and export use the values shown in this tab. Framework Reset clears saved differences.
+`mergeState` restores saved differences over starter defaults. `persistState` saves only the open panel or selected element on navigation. For design edits, `updatedSettings` compares this tab's controls with their previous values and applies the changes to the latest saved settings. `mergeColors` matches palette rows by ID, using their original position for older saves. `updatePrimitives` applies only this tab's changes to the latest saved values, keeping other edits from open tabs. Until reload, the Framework settings bar, Preview and export use the values shown in this tab. Framework Reset clears saved differences. If the browser refuses Reset, even opening a panel or choosing an element retries the full change until a save succeeds.
 
 See `settings-tabs.test.mjs` and `settings-bar.test.mjs`.
 

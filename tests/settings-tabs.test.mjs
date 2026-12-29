@@ -190,7 +190,7 @@ test("a save interrupted by another tab leaves its new settings and backup alone
   assert.equal(values.get(backup), "newer original");
 });
 
-test("the first edit after a refused Framework Reset saves the reset too", async t => {
+async function refusedReset(t) {
   const { uiStore } = await import("../src/framework/preferences/ui.ts");
   const original = JSON.stringify({ version: 1, controls: { "data-type-min": "19" } });
   const values = new Map([[uiStore.key, original]]);
@@ -222,9 +222,36 @@ test("the first edit after a refused Framework Reset saves the reset too", async
   reset.dispatchEvent(new Event("click"));
   assert.equal(type.value, "16");
   assert.equal(values.get(uiStore.key), original);
+  return { bar, radius, values, key: uiStore.key, storage };
+}
+
+test("the first edit after a refused Framework Reset saves the reset too", async t => {
+  const { bar, radius, values, key } = await refusedReset(t);
   radius.value = "7";
   bar.dispatchEvent(new Event("change"));
-  assert.deepEqual(JSON.parse(values.get(uiStore.key)).controls, { "data-radius-min": "7" });
+  assert.deepEqual(JSON.parse(values.get(key)).controls, { "data-radius-min": "7" });
+});
+
+test("panel and element changes retry a refused Reset until the full save succeeds", async t => {
+  const { bar, radius, values, key, storage } = await refusedReset(t);
+  const original = values.get(key);
+  const select = () => window.dispatchEvent(new CustomEvent("framework-elements:state-change", {
+    detail: { selectedElement: "button", treatmentRule: null },
+  }));
+  const write = storage.setItem;
+  storage.setItem = () => { throw new Error("Write blocked"); };
+  select();
+  assert.equal(values.get(key), original);
+  storage.setItem = write;
+  bar.dispatchEvent(new Event("settings-accordion:change"));
+  assert.deepEqual(JSON.parse(values.get(key)), {
+    version: 1, elements: { selectedElement: "button", treatmentRule: null },
+  });
+
+  // Once saved, navigation must leave unfinished control edits alone.
+  radius.value = "9";
+  select();
+  assert.equal(JSON.parse(values.get(key)).controls, undefined);
 });
 
 test("a stale save leaves the newer value and its backup untouched", async () => {

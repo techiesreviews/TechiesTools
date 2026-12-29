@@ -104,7 +104,7 @@ test("Framework settings composition retains Framework ownership", () => {
   assert.match(source, /parseSettings\(source \?\? localStorage\.getItem\(uiStore\.legacyKey\)\)/);
   assert.match(palettePreferences, /FRAMEWORK_LEGACY_STORAGE_KEY = "techies-tools:framework:v1"/);
   assert.match(palettePreferences, /FRAMEWORK_UI_DIFF_STORAGE_KEY = "techies-tools:framework:ui-diffs:v1"/);
-  assert.match(source, /persistSettings\(localStorage, defaultState, previousState, collectState\(\), section\)/);
+  assert.match(source, /persistSettings\(localStorage, defaultState, previousState, collectState\(\), resetPending \? undefined : section\)/);
   assert.match(source, /persistState\("openAccordion"\)/);
   assert.match(source, /restoredColors\(state.colors\)/);
   assert.match(source, /mergeState\(defaultState/);

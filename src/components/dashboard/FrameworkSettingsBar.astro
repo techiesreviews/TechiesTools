@@ -372,7 +372,10 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
   };
   const persistState = (section?: "openAccordion" | "elements") => {
     try {
-      previousState = persistSettings(localStorage, defaultState, previousState, collectState(), section);
+      const next = persistSettings(localStorage, defaultState, previousState, collectState(), resetPending ? undefined : section);
+      // A refused save returns the previous snapshot unchanged.
+      if (next !== previousState) resetPending = false;
+      previousState = next;
     } catch { reportSettingsSave(uiStore.key, false); }
   };
   const openInitialColors = () => {
@@ -622,6 +625,7 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
   };
   publishColors();
   const defaultState = collectState();
+  let resetPending = false;
   let previousState: FrameworkState = defaultState;
   window.addEventListener("framework-elements:state-change", (event) => {
     const detail = (event as CustomEvent<ElementUiState>).detail;
@@ -743,6 +747,7 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
     window.dispatchEvent(new CustomEvent("framework-elements:reset-framework"));
     applyState(defaultState);
     publishAll();
+    resetPending = !saved;
     if (saved) previousState = collectState();
   });
   loadGoogleFonts();

@@ -12,5 +12,5 @@ export async function runClient(t, component, globals) {
     Object.defineProperty(globalThis, name, { value, configurable: true });
     t.after(() => original ? Object.defineProperty(globalThis, name, original) : delete globalThis[name]);
   }
-  await import("data:text/javascript," + encodeURIComponent(code + "\n//# sourceURL=" + url.href));
+  await import("data:text/javascript," + encodeURIComponent(code + "\n//# sourceURL=" + url.href) + "#" + encodeURIComponent(t.name));
 }
