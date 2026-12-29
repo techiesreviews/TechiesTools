@@ -69,6 +69,7 @@ const retainPreview = (lastValid: FrameworkCompilation, attempt: FrameworkCompil
 
 export const createFrameworkController = (initialInput: CompileFrameworkInput, preferences: Partial<PreferenceStore> = {}): FrameworkController => {
   let input = { ...initialInput };
+  let baselineSnapshot: PrimitiveSnapshot | undefined;
   const configuredStore = () => ({ ...preferences, catalog: input.catalog });
   let loaded = loadFrameworkPreferences(configuredStore());
   let drafts = loadRuleDrafts(configuredStore());
@@ -285,7 +286,10 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
       return refresh((id) => input.catalog.get(id)?.group === groupId);
     },
     resetFramework: () => {
-      if (removeFrameworkDiffs(configuredStore()).ok) primitiveDiffs = {};
+      if (removeFrameworkDiffs(configuredStore()).ok) {
+        primitiveDiffs = {};
+        if (baselineSnapshot) input = { ...input, primitiveSnapshot: baselineSnapshot };
+      }
       return refresh(() => true);
     },
     updatePrimitives: (snapshot, baseline) => {
@@ -300,6 +304,7 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
         const saved = savePrimitiveDiffs(merged, configuredStore());
         if (!saved.ok) return rejected(saved.diagnostics);
         // Each scale depends on several controls. Compile the whole scale from this tab.
+        baselineSnapshot = baseline;
         primitiveDiffs = next;
       }
       input = { ...input, primitiveSnapshot: snapshot, primitiveTokens: undefined, primitiveDefaults: undefined };
