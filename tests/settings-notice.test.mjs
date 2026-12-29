@@ -139,3 +139,9 @@ test("the reset dialog describes its warning once and contains the recovery cont
   assert.match(dialog, /<a[ >]/);
   for (const action of ["cancel", "confirm"]) assert.ok(dialog.includes("data-reset-" + action));
 });
+
+test("two client mounts in one test both run", async t => {
+  const querySelector = t.mock.fn(() => null);
+  for (let i = 0; i < 2; i++) await runClient(t, "settings/StorageNotice", { document: { querySelector } });
+  assert.equal(querySelector.mock.callCount(), 2);
+});
