@@ -203,8 +203,6 @@ const previewRoutes = frameworkRoutes.map((route) => ({
 
   const escapeHtml = (value: string) => value.replace(/[&<>'"]/g, (character) => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[character] ?? character));
   const variableSlug = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "token";
-  const colorSlug = (value: string) => variableSlug(value).replace(/^color-/,"").replace(/-color$/,"") || "token";
-  const colorVariable = (value: string) => `--color-${colorSlug(value)}`;
   const namedColorScale = (value: string) => {
     const match=value.match(/oklch\(\s*([\d.]+)%?\s+([\d.]+)\s+([\d.]+)/i);
     const lightness=(Number(match?.[1] ?? 54.6))/(value.includes("%")?100:1);
@@ -370,7 +368,7 @@ const previewRoutes = frameworkRoutes.map((route) => ({
   .framework-prototype__intro p { color:var(--fp-primary); font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
   .framework-prototype__intro h1 { font-size:clamp(36px,4vw,60px); letter-spacing:-.045em; line-height:.98; }
   .framework-prototype__grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:48px 32px; }
-  .fp-section,.fp-section--type,.fp-section--buttons { grid-column:1/-1; display:grid; align-content:start; gap:20px; min-width:0; }
+  .fp-section,.fp-section--type { grid-column:1/-1; display:grid; align-content:start; gap:20px; min-width:0; }
   .fp-section > header { display:grid; grid-template-columns:auto 1fr; align-items:baseline; gap:10px; border-bottom:1px solid #cfd5df; padding-bottom:9px; }
   .fp-section > header p,.fp-section > header h2 { margin:0; }
   .fp-section > header p { color:var(--fp-primary); font-size:10px; font-weight:800; }
@@ -466,6 +464,5 @@ const previewRoutes = frameworkRoutes.map((route) => ({
   .fp-role-specimen .btn { --btn-color:var(--semantic-action); color:var(--semantic-surface); }
   .fp-role-specimen .btn.ghost { --btn-color:var(--semantic-border); color:var(--semantic-text); }
   .fp-role-specimen .btn:is(:focus,.is-focus-preview) { outline:4px solid var(--semantic-focus); outline-offset:2px; }
-  @container tool-preview (max-width:980px) { .fp-section,.fp-section--type,.fp-section--buttons { grid-column:1/-1; } }
-  @container tool-preview (max-width:620px) { .framework-prototype__measure { display:none; } .framework-prototype__inspector { grid-template-columns:auto 1fr auto; } .framework-prototype__inspector strong,.framework-prototype__inspector i { display:none; } .framework-prototype__page { padding:24px 18px; } .framework-prototype__grid { gap:36px; } .fp-type-step { padding:12px; } .fp-type-step__meta { align-items:flex-start; flex-direction:column; gap:3px; } .fp-type-step__meta i { margin-left:0; } }
+  @container tool-preview (max-width:620px) { .framework-prototype__page { padding:24px 18px; } .framework-prototype__grid { gap:36px; } .fp-type-step { padding:12px; } .fp-type-step__meta { align-items:flex-start; flex-direction:column; gap:3px; } .fp-type-step__meta i { margin-left:0; } }
 </style>
