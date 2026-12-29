@@ -112,3 +112,21 @@ test("a page-only original needs a download until confirmed Reset removes just t
     URL.revokeObjectURL(download.href);
   } else assert.equal(download.hidden, true);
 });
+
+test("Reset uses the dialog theme and distinguishes the destructive action in every state", () => {
+  const source = readFileSync("src/components/settings/StorageNotice.astro", "utf8");
+  const rule = selector => source.split(selector + " {")[1]?.split("}")[0] ?? "";
+  assert.match(rule("[data-reset-dialog]"), /background:var\(--card\); color:var\(--semantic-text\)/);
+  assert.match(rule("[data-reset-dialog] button"), /cursor:pointer/);
+  for (const state of ["", ":hover", ":active"]) {
+    assert.match(rule("[data-reset-dialog] button" + state), /background:/);
+    const danger = rule("[data-reset-dialog] [data-reset-confirm]" + state);
+    const hex = danger.match(/background:#([a-f0-9]{6})/)?.[1];
+    assert.ok(hex);
+    const linear = hex.match(/../g).map(pair => parseInt(pair, 16) / 255)
+      .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const luminance = linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+    assert.ok(1.05 / (luminance + 0.05) >= 4.5);
+  }
+  assert.match(rule("[data-reset-dialog] [data-reset-confirm]"), /color:white/);
+});
