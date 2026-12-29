@@ -82,3 +82,33 @@ test("the download link gets vertical spacing only when it wraps", () => {
   assert.match(rule, /gap:6px 4px/);
   assert.doesNotMatch(source, /margin-block-start/);
 });
+
+test("a page-only original needs a download until confirmed Reset removes just that key", async t => {
+  const { requestSettingsReset } = await import("../src/shared/settings-reset.ts");
+  const { resetDialog } = await import("./check-reset.mjs");
+  const message = {}, download = {};
+  const notice = { querySelector: selector => selector === "a" ? download : message };
+  const key = "test:full", raw = "bad settings";
+  const values = new Map([[key, raw]]);
+  const storage = {
+    getItem: name => values.get(name) ?? null,
+    setItem() { throw new DOMException("Full", "QuotaExceededError"); },
+    removeItem: name => values.delete(name),
+  };
+  const document = { querySelector: selector => selector === "[data-storage-notice]" ? notice : null };
+  await runClient(t, "settings/StorageNotice", { document, localStorage: storage });
+  const store = { key, readable: () => false };
+  const otherCopies = download.hidden ? {} : await (await fetch(download.href)).json();
+  assert.equal(saveSettings(store, "edit"), false);
+  assert.match(message.textContent, /no room.*download.*before you reload/i);
+  assert.doesNotMatch(message.textContent, /We kept a copy/);
+  const reset = new EventTarget();
+  const { click, confirm } = resetDialog(reset);
+  requestSettingsReset(reset, [store], () => {});
+  click(confirm);
+  assert.doesNotMatch(message.textContent, /no room|did not save/);
+  if (Object.keys(otherCopies).length) {
+    assert.deepEqual(await (await fetch(download.href)).json(), otherCopies);
+    URL.revokeObjectURL(download.href);
+  } else assert.equal(download.hidden, true);
+});

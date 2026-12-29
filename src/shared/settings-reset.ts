@@ -1,4 +1,4 @@
-import { keepOriginal, reportSettingsSave, type SettingsStore } from "./settings-storage.ts";
+import { forgetOriginals, keepOriginal, reportSettingsSave, type SettingsStore } from "./settings-storage.ts";
 
 type Snapshot = Map<string, string | null>;
 
@@ -139,6 +139,7 @@ export function requestSettingsReset(button: HTMLElement, stores: SettingsStore[
         return;
       }
       clearConfirmed(snapshot);
+      forgetOriginals(snapshot.values.keys());
       for (const { key } of stores) reportSettingsSave(key, true);
       apply(true);
     } catch { failed(); }
