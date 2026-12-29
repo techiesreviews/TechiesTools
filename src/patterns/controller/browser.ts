@@ -38,7 +38,8 @@ const exportStatus = root?.querySelector<HTMLElement>("[data-pattern-export-stat
 const exportCode = root?.querySelector<HTMLElement>("[data-pattern-export-code]");
 const exportPreviewName = root?.querySelector<HTMLElement>("[data-pattern-export-preview-name]");
 
-let state = definition ? defaultPatternState(definition) : { source: "", supportSource: "", htmlSource: "", attributes: {}, exportName: "pattern" };
+let state = definition ? defaultPatternState(definition) : { source: "", nestedSource: "", supportSource: "", htmlSource: "", attributes: {}, exportName: "pattern" };
+let saved = state;
 let activeArtifact: "css" | "html" = "css";
 let selectedPath: number[] | null = null;
 let htmlProjection: SourceRange | null = null;
@@ -186,6 +187,7 @@ const applyState = (nextState: Parameters<typeof compilePattern>[1], options: { 
   if (options.persist !== false) {
     try {
       localStorage.setItem(patternStorageKey(definition), serializePatternState(definition, state));
+      saved = state;
     } catch {
       // Authoring remains available when storage is blocked.
     }
@@ -194,11 +196,19 @@ const applyState = (nextState: Parameters<typeof compilePattern>[1], options: { 
 
 const latestState = () => {
   if (!definition) return state;
+  let latest;
   try {
-    return parseStoredPatternState(definition, localStorage.getItem(patternStorageKey(definition)));
+    latest = parseStoredPatternState(definition, localStorage.getItem(patternStorageKey(definition)));
   } catch {
     return state;
   }
+  // Carry unsaved edits over the latest saved fields. Attribute controls can change independently.
+  const next = {
+    ...mergeChangedFields(latest, saved, state),
+    attributes: mergeChangedFields(latest.attributes, saved.attributes, state.attributes),
+  };
+  saved = latest;
+  return next;
 };
 
 const applyCss = (value: string, syncEditors = false) => {
@@ -251,6 +261,7 @@ const copyText = async (value: string, successMessage: string) => {
 
 if (root && definition && editor && htmlSource && liveCss) {
   applyState(latestState(), { persist: false });
+  saved = state;
 
   editor.addEventListener("input", applyCssProjection);
   htmlSource.addEventListener("input", applyHtmlProjection);
@@ -263,12 +274,13 @@ if (root && definition && editor && htmlSource && liveCss) {
   });
 
   reset?.addEventListener("click", () => {
+    applyState(defaultPatternState(definition), { persist: false });
     try {
       localStorage.removeItem(patternStorageKey(definition));
+      saved = state;
     } catch {
       // Reset still applies in memory when storage is unavailable.
     }
-    applyState(defaultPatternState(definition), { persist: false });
   });
 
   const closeAdvanced = () => {
