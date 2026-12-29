@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { runClient } from "./astro-client.mjs";
 import { colorKey, mergeState, updatedSettings } from "../src/framework/preferences/ui.ts";
 
 const defaults = {
@@ -187,4 +188,41 @@ test("a save interrupted by another tab leaves its new settings and backup alone
   assert.equal(result, defaults);
   assert.equal(values.get(key), JSON.stringify(saved));
   assert.equal(values.get(backup), "newer original");
+});
+
+test("the first edit after a refused Framework Reset saves the reset too", async t => {
+  const { uiStore } = await import("../src/framework/preferences/ui.ts");
+  const original = JSON.stringify({ version: 1, controls: { "data-type-min": "19" } });
+  const values = new Map([[uiStore.key, original]]);
+  const storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem(key) {
+      if (key === uiStore.key) throw new Error("Removal blocked");
+      values.delete(key);
+    },
+  };
+  class Input {}
+  const type = Object.assign(new Input(), { value: "16" });
+  const radius = Object.assign(new Input(), { value: "4" });
+  const reset = new EventTarget();
+  const bar = Object.assign(new EventTarget(), {
+    querySelector: selector => ({
+      "[data-type-min]": type, "[data-radius-min]": radius, "[data-framework-reset]": reset,
+    })[selector],
+    querySelectorAll: () => [],
+  });
+  await runClient(t, "dashboard/FrameworkSettingsBar", {
+    localStorage: storage, HTMLInputElement: Input, HTMLElement: Input,
+    document: { querySelector: () => ({ closest: () => bar }) },
+    window: Object.assign(new EventTarget(), { setTimeout() {} }),
+    fetch: async () => ({ ok: false }),
+  });
+  assert.equal(type.value, "19");
+  reset.dispatchEvent(new Event("click"));
+  assert.equal(type.value, "16");
+  assert.equal(values.get(uiStore.key), original);
+  radius.value = "7";
+  bar.dispatchEvent(new Event("change"));
+  assert.deepEqual(JSON.parse(values.get(uiStore.key)).controls, { "data-radius-min": "7" });
 });
