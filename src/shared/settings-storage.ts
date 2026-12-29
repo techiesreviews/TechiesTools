@@ -32,6 +32,17 @@ export function keepOriginal(name: string, source: string, stored = false) {
   updates.dispatchEvent(new Event("change"));
 }
 
+export function onBackupChange(event: StorageEvent) {
+  if (event.storageArea && event.storageArea !== localStorage) return;
+  if (!originals.size || (event.key && !event.key.endsWith(":backup"))) return;
+  for (const [key, text] of originals) {
+    if (event.key !== null && event.key !== key + ":backup") continue;
+    if (event.newValue === text) pageOnly.delete(key);
+    else pageOnly.add(key);
+  }
+  updates.dispatchEvent(new Event("change"));
+}
+
 export function forgetOriginals(keys: Iterable<string>) {
   for (const key of keys) {
     originals.delete(key);

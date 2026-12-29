@@ -14,7 +14,7 @@
 </dialog>
 
 <script>
-  import { setOriginalDownload, watchSettingsStorage } from "../../shared/settings-storage.ts";
+  import { onBackupChange, setOriginalDownload, watchSettingsStorage } from "../../shared/settings-storage.ts";
 
   const notice = document.querySelector<HTMLElement>("[data-storage-notice]");
   const message = notice?.querySelector("span");
@@ -24,6 +24,7 @@
     const header = document.querySelector(".settings-bar__header");
     if (header) header.append(notice);
     else document.querySelector("main")?.prepend(notice);
+    globalThis.window?.addEventListener("storage", onBackupChange);
     watchSettingsStorage((originals, unsaved, temporary) => {
       message.textContent = [
         unsaved ? "Your browser did not save this change." : "",
