@@ -1,4 +1,4 @@
-import type { Declaration, TokenFamily } from "../model/index.ts";
+import type { Declaration, TokenFamily, TreatmentDefinition } from "../model/index.ts";
 
 export const tokenDeclaration = (
   label: string,
@@ -48,3 +48,14 @@ export const semanticColorDeclaration = (
   names: readonly string[],
   starter = names[0],
 ) => tokenDeclaration(label, "semantic", names, starter);
+
+export const definition = (
+  id: string,
+  declarations: Record<string, Declaration>,
+  label: string,
+  semanticHtml: string,
+): TreatmentDefinition => ({
+  schemaVersion: 1,
+  rules: [{ id: "base", kind: "base", selector: `:where(${id})`, declarations }],
+  specimens: [{ id: "default", label, semanticHtml, demonstrates: ["base"] }],
+});

@@ -1,29 +1,9 @@
-import type { Declaration, TreatmentDefinition } from "../../model/index.ts";
+import type { Declaration } from "../../model/index.ts";
 import {
+  definition,
   choiceDeclaration as choice,
   dimensionDeclaration as dimension,
 } from "../declarations.ts";
-
-const definition = (
-  id: string,
-  declarations: Record<string, Declaration>,
-  label: string,
-  semanticHtml: string,
-): TreatmentDefinition => ({
-  schemaVersion: 1,
-  rules: [{
-    id: "base",
-    kind: "base",
-    selector: `:where(${id})`,
-    declarations,
-  }],
-  specimens: [{
-    id: "default",
-    label,
-    semanticHtml,
-    demonstrates: ["base"],
-  }],
-});
 
 const listContainerDeclarations = (): Record<string, Declaration> => ({
   "margin-block-start": dimension("Block start rhythm", "spacing", ["m", "s"], "m"),
