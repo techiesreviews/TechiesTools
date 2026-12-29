@@ -257,8 +257,6 @@ const diagnostic = (
 
 const unique = (items: readonly { id: string }[]) => new Set(items.map((item) => item.id)).size === items.length;
 const rawCss = /[;{}]|!important|\b(url|var|calc|attr)\s*\(|\b(initial|inherit|unset|revert|revert-layer)\b/i;
-const valueKey = (value: SelectedValue) => value.kind === "token" ? `token:${value.family}.${value.name}` : value.kind === "choice" ? `choice:${value.value}` : value.kind === "length" ? `length:${value.value}` : "omit";
-
 export const selectedValueIsAllowed = (value: unknown, declaration: Declaration, registry?: TokenRegistry): value is SelectedValue => {
   const parsed = selectedValueSchema.safeParse(value);
   if (!parsed.success) return false;
@@ -454,21 +452,6 @@ export const valueToCss = (value: SelectedValue, tokenVariables?: ReadonlyMap<st
   const id = `${value.family}.${value.name}`;
   const cssName = tokenVariables?.get(id) ?? `--${value.family}-${value.name}`;
   return /^--[a-z0-9-]+$/.test(cssName) ? `var(${cssName})` : null;
-};
-
-export const selectedValueKey = valueKey;
-export const matchingSerializedSelectedValue = (options: readonly string[], selected: unknown): string | undefined => {
-  const parsedSelected = selectedValueSchema.safeParse(selected);
-  if (!parsedSelected.success) return undefined;
-  const selectedKey = valueKey(parsedSelected.data as SelectedValue);
-  return options.find((serialized) => {
-    try {
-      const parsedOption = selectedValueSchema.safeParse(JSON.parse(serialized));
-      return parsedOption.success && valueKey(parsedOption.data as SelectedValue) === selectedKey;
-    } catch {
-      return false;
-    }
-  });
 };
 
 export const deepFreeze = <T>(value: T): Readonly<T> => {
