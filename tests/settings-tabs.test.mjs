@@ -240,3 +240,42 @@ test("a stale save leaves the newer value and its backup untouched", async () =>
   assert.equal(values.get(key), "b");
   assert.equal(values.get(key + ":backup"), "original");
 });
+
+test("menu toggles keep another tab's width, drags save the new width and broken settings get a copy", async t => {
+  const key = "techies-tools:main-menu:v1";
+  const values = new Map();
+  const storage = {
+    getItem: name => values.get(name) ?? null,
+    setItem: (name, value) => values.set(name, value),
+    removeItem: name => values.delete(name),
+  };
+  const button = Object.assign(new EventTarget(), {
+    setAttribute() {}, setPointerCapture() {}, releasePointerCapture() {},
+  });
+  let width;
+  const sidebar = {
+    dataset: {},
+    style: { setProperty: (_, value) => { width = parseFloat(value); } },
+    getBoundingClientRect: () => ({ width }),
+    querySelector: () => button,
+  };
+  await runClient(t, "dashboard/AppSidebar", {
+    localStorage: storage,
+    document: { documentElement: {}, querySelector: selector => selector === "#app-sidebar" ? sidebar : null },
+    window: Object.assign(new EventTarget(), { setTimeout: fn => fn() }),
+  });
+  assert.equal(width, 200);
+  values.set(key, JSON.stringify({ state: "expanded", width: 280 }));
+  const toggle = () => button.dispatchEvent(new Event("click"));
+  toggle();
+  assert.deepEqual(JSON.parse(values.get(key)), { state: "collapsed", width: 280 });
+  toggle();
+  const pointer = (type, clientX) => button.dispatchEvent(Object.assign(new Event(type), { clientX, pointerId: 1 }));
+  pointer("pointerdown", 200);
+  pointer("pointermove", 250);
+  pointer("pointerup", 250);
+  assert.deepEqual(JSON.parse(values.get(key)), { state: "expanded", width: 250 });
+  values.set(key, " { bad");
+  toggle();
+  assert.equal(values.get(key + ":backup"), " { bad");
+});
