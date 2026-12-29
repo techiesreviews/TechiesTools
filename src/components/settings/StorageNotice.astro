@@ -25,7 +25,7 @@
       const single = originals.size === 1;
       const text = single ? [...originals.values()][0] : JSON.stringify(Object.fromEntries(originals), null, 2);
       const keys = [...originals.keys()];
-      const tools = new Set(keys.map(key => key.split(":")[1]));
+      const tools = new Set(keys.map(key => key.split(":")[1] || "settings"));
       download.download = single
         ? keys[0].replaceAll(":", "-") + ".txt"
         : [...tools].join("-") + "-original-settings.json";

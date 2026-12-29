@@ -56,6 +56,9 @@ test("the storage status stays mounted and reports originals, failed writes and 
   storage.blocked = false;
   assert.ok(save(first));
   assert.deepEqual(events.at(-1), [copies, false]);
+  values.set("standalone", "broken");
+  assert.ok(save("standalone"));
+  assert.equal(download.download, "framework-settings-original-settings.json");
 });
 
 test("pages without a settings header put the notice first in main", async t => {
