@@ -52,8 +52,22 @@ test("the compiled settings keep another tab's changes when a preview updates", 
   const baseline = { variables: { "--radius": "1px", "--spacing": "2px" } };
   a.updatePrimitives({ variables: { ...baseline.variables, "--radius": "5px" } }, baseline);
   b.updatePrimitives({ variables: { ...baseline.variables, "--spacing": "6px" } }, baseline);
-  assert.deepEqual(loadFrameworkPreferences({ storage, catalog }).primitiveDiffs,
-    { "variable.radius": "5px", "variable.spacing": "6px" });
+  const savedValues = () => loadFrameworkPreferences({ storage, catalog }).primitiveDiffs;
+  assert.deepEqual(savedValues(), { "variable.radius": "5px", "variable.spacing": "6px" });
+  const radius = tab => tab.current().resolved.primitives.find(token => token.id === "variable.radius").value;
+  assert.equal(radius(b), "1px");
+  assert.match(b.validateForExport().artifacts.tokens.value.value, /--radius:\s*1px;/);
+
+  // B changes the same scale. A's next edit only touches spacing.
+  b.updatePrimitives({ variables: { "--radius": "7px", "--spacing": "6px" } }, baseline);
+  a.updatePrimitives({ variables: { "--radius": "5px", "--spacing": "8px" } }, baseline);
+  assert.deepEqual(savedValues(), { "variable.radius": "7px", "variable.spacing": "8px" });
+  assert.equal(radius(a), "5px");
+  assert.match(a.validateForExport().artifacts.tokens.value.value, /--radius:\s*5px;/);
+  a.resetElement("button");
+  assert.equal(radius(a), "5px");
+  a.resetGroup("Actions");
+  assert.equal(radius(a), "5px");
 });
 
 test("returning a v1 colour to its default clears the palette difference", () => {
