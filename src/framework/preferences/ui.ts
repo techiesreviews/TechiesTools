@@ -1,4 +1,7 @@
 import { mergeChangedFields } from "../../shared/changed-fields.ts";
+import { saveSettings, type SettingsStorage } from "../../shared/settings-storage.ts";
+import { FRAMEWORK_LEGACY_STORAGE_KEY, FRAMEWORK_UI_DIFF_STORAGE_KEY } from "../colors/palette-preferences.ts";
+import { parseFrameworkHex } from "../colors/palette-generation.ts";
 
 type Color = { name: string; hex: string; id?: string };
 export type FrameworkState = {
@@ -74,4 +77,50 @@ export function updatedSettings(defaults: FrameworkState, previous: FrameworkSta
     openAccordion: current.openAccordion === previous.openAccordion ? latest.openAccordion : current.openAccordion,
     version: 1,
   }, defaults);
+}
+
+export const restoredColors = (colors: Color[]) => colors.map((color, index) => ({
+  ...color,
+  id: colorKey(color, index),
+  name: index === 0 && color.name.trim().toLowerCase() === "primary color" ? "Primary" : color.name,
+}));
+
+const stringOrNull = (value: unknown) => value === null || typeof value === "string";
+
+export function parseSettings(source: string | null): FrameworkStateDiff | null {
+  if (source === null) return null;
+  try {
+    const diff = JSON.parse(source) as FrameworkStateDiff;
+    if (diff?.version !== 1) return null;
+    for (const section of ["controls", "manual", "modes", "semantics"] as const) {
+      const fields = diff[section];
+      if (fields === undefined) continue;
+      if (!fields || typeof fields !== "object" || Array.isArray(fields)) return null;
+      for (const [name, value] of Object.entries(fields)) {
+        if (typeof value !== "string" && !(section === "controls" && typeof value === "boolean")) return null;
+        if (section === "controls" && !/^[\w-]+$/.test(name)) return null;
+        if (section === "manual" && !/^[\w-]+:/.test(name)) return null;
+      }
+    }
+    if (diff.colors !== undefined && (!Array.isArray(diff.colors) || !diff.colors.length || !diff.colors.every(color =>
+      typeof color?.name === "string" && parseFrameworkHex(color.hex) && (color.id === undefined || typeof color.id === "string")))) return null;
+    if (diff.openAccordion !== undefined && !stringOrNull(diff.openAccordion)) return null;
+    if (diff.elements !== undefined && (!stringOrNull(diff.elements?.selectedElement) || !stringOrNull(diff.elements?.treatmentRule))) return null;
+    return diff;
+  } catch { return null; }
+}
+
+export const uiStore = {
+  key: FRAMEWORK_UI_DIFF_STORAGE_KEY,
+  legacyKey: FRAMEWORK_LEGACY_STORAGE_KEY,
+  readable: (source: string) => parseSettings(source) !== null,
+};
+
+export function persistSettings(storage: SettingsStorage, defaults: FrameworkState, previous: FrameworkState, current: FrameworkState, section?: "openAccordion" | "elements") {
+  const next = section ? { ...previous, [section]: current[section] } : current;
+  const expected = storage.getItem(uiStore.key);
+  const saved = parseSettings(expected ?? storage.getItem(uiStore.legacyKey));
+  const diff = updatedSettings(defaults, previous, next, saved ?? { version: 1 });
+  const value = Object.keys(diff).length > 1 ? JSON.stringify(diff) : null;
+  return saveSettings({ ...uiStore, storage, expected }, value) ? next : previous;
 }

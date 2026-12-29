@@ -12,8 +12,9 @@ import {
 } from "../model/index.ts";
 import type { ElementCatalog } from "../catalog/index.ts";
 import { parseCssDeclarationList } from "../css-declarations/index.ts";
+import { saveSettings, type SettingsStorage } from "../../shared/settings-storage.ts";
 
-export type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+export type StorageLike = SettingsStorage;
 export type PreferenceStore = { storage: StorageLike; catalog: ElementCatalog; tokenRegistry?: TokenRegistry };
 const ELEMENT_KEY = "techies-tools:framework:element-diffs:v2";
 const LEGACY_ELEMENT_KEY = "techies-tools:framework:element-diffs:v1";
@@ -40,35 +41,45 @@ const definitionsFor = (catalog: ElementCatalog): readonly ElementDefinition[] =
 const cloneStore = (store: ElementOverrideStore): ElementOverrideStore => structuredClone(store);
 const emptyDrafts = (): RuleDraftStore => ({ schemaVersion: 2, entries: {} });
 
+const parseDrafts = (text: string, catalog: ElementCatalog) => {
+  const raw = JSON.parse(text);
+  const entries: RuleDraftStore["entries"] = {};
+  const drafts: RuleDraftStore = { schemaVersion: 2, entries };
+  if (![1, 2].includes(raw?.schemaVersion) || !raw.entries || typeof raw.entries !== "object" || Array.isArray(raw.entries)) {
+    return { drafts, readable: false };
+  }
+  let readable = true;
+  const definitions = new Map(definitionsFor(catalog).map(definition => [definition.id, new Set(authoredRules(definition).map(rule => definition.id + "/" + rule.key))]));
+  for (const [elementId, rules] of Object.entries(raw.entries)) {
+    if (!definitions.has(elementId) || !rules || typeof rules !== "object" || Array.isArray(rules)) {
+      readable = false;
+      continue;
+    }
+    for (const [id, source] of Object.entries(rules)) {
+      const path = raw.schemaVersion === 1 && !id.startsWith(elementId + "/") ? elementId + "/" + id : id;
+      if (definitions.get(elementId)?.has(path) && typeof source === "string" && source.length <= 20000) (entries[elementId] ??= {})[path] = source;
+      else readable = false;
+    }
+  }
+  return { drafts, readable };
+};
+
 export const loadRuleDrafts = (store?: Partial<PreferenceStore>): RuleDraftStore => {
   const resolved = resolve(store);
   if (!resolved) return emptyDrafts();
   try {
-    const raw = JSON.parse(resolved.storage.getItem(RULE_DRAFT_KEY) ?? resolved.storage.getItem(LEGACY_RULE_DRAFT_KEY) ?? "null") as unknown;
-    if (!raw || typeof raw !== "object" || ![1, 2].includes((raw as { schemaVersion?: number }).schemaVersion ?? -1)) return emptyDrafts();
-    const entries: RuleDraftStore["entries"] = {};
-    const schemaVersion = (raw as { schemaVersion: 1 | 2 }).schemaVersion;
-    const definitions = new Map<string, Set<string>>(definitionsFor(resolved.catalog).map((definition) => [definition.id, new Set(authoredRules(definition).map((rule) => `${definition.id}/${rule.key}`))]));
-    for (const [elementId, rules] of Object.entries((raw as { entries?: Record<string, unknown> }).entries ?? {})) {
-      if (!definitions.has(elementId) || !rules || typeof rules !== "object") continue;
-      for (const [storedRuleId, source] of Object.entries(rules)) {
-        const rulePath = schemaVersion === 1 && !storedRuleId.startsWith(`${elementId}/`) ? `${elementId}/${storedRuleId}` : storedRuleId;
-        if (definitions.get(elementId)?.has(rulePath) && typeof source === "string" && source.length <= 20000) (entries[elementId] ??= {})[rulePath] = source;
-      }
-    }
-    return { schemaVersion: 2, entries };
+    const source = resolved.storage.getItem(RULE_DRAFT_KEY) ?? resolved.storage.getItem(LEGACY_RULE_DRAFT_KEY);
+    return source ? parseDrafts(source, resolved.catalog).drafts : emptyDrafts();
   } catch { return emptyDrafts(); }
 };
 
 const writeRuleDrafts = (drafts: RuleDraftStore, store?: Partial<PreferenceStore>) => {
   const resolved = resolve(store);
   if (!resolved) return false;
-  try {
-    if (Object.keys(drafts.entries).length) resolved.storage.setItem(RULE_DRAFT_KEY, JSON.stringify(drafts));
-    else resolved.storage.removeItem(RULE_DRAFT_KEY);
-    resolved.storage.removeItem(LEGACY_RULE_DRAFT_KEY);
-    return true;
-  } catch { return false; }
+  return saveSettings({
+    storage: resolved.storage, key: RULE_DRAFT_KEY, legacyKey: LEGACY_RULE_DRAFT_KEY,
+    readable: source => parseDrafts(source, resolved.catalog).readable,
+  }, Object.keys(drafts.entries).length ? JSON.stringify(drafts) : null);
 };
 
 /** Set one rule's draft source, or clear it with `null`. Returns a new store and drops an Element left with no drafts. */
@@ -101,14 +112,15 @@ const readElements = (store?: Partial<PreferenceStore>): { store: ElementOverrid
 const writeElements = (value: ElementOverrideStore, store?: Partial<PreferenceStore>) => {
   const resolved = resolve(store);
   if (!resolved) return { ok: false as const, diagnostics: [] as readonly Diagnostic[] };
-  try {
-    if (Object.keys(value.entries).length) resolved.storage.setItem(ELEMENT_KEY, JSON.stringify(value));
-    else resolved.storage.removeItem(ELEMENT_KEY);
-    resolved.storage.removeItem(LEGACY_ELEMENT_KEY);
-    return { ok: true as const, diagnostics: [] as readonly Diagnostic[] };
-  } catch {
-    return { ok: false as const, diagnostics: [{ code: "preferences.write", message: "Element preferences could not be saved.", repair: "Allow local storage or retry in a writable browser context.", channels: ["preview", "elements", "context"] }] as readonly Diagnostic[] };
-  }
+  const ok = saveSettings({
+    storage: resolved.storage, key: ELEMENT_KEY, legacyKey: LEGACY_ELEMENT_KEY,
+    readable: source => {
+      const raw = JSON.parse(source);
+      return raw !== null && !migrateStoredOverrides(raw, definitionsFor(resolved.catalog), resolved.tokenRegistry).diagnostics.length;
+    },
+  }, Object.keys(value.entries).length ? JSON.stringify(value) : null);
+  return ok ? { ok: true as const, diagnostics: [] as readonly Diagnostic[] }
+    : { ok: false as const, diagnostics: [{ code: "preferences.write", message: "Element preferences could not be saved.", repair: "Allow local storage or retry in a writable browser context.", channels: ["preview", "elements", "context"] }] as readonly Diagnostic[] };
 };
 
 export type LoadedPreferences = { elementDiffs: ElementOverrideStore; primitiveDiffs: Record<string, string>; diagnostics: readonly Diagnostic[] };
@@ -137,13 +149,11 @@ export const savePrimitiveDiffs = (diffs: Record<string, string>, store?: Partia
   const resolved = resolve(store);
   const parsed = parsePrimitiveOverrides({ schemaVersion: 1, values: diffs });
   if (!resolved || !parsed.success) return { ok: false as const, diagnostics: parsed.success ? [] : parsed.diagnostics };
-  try {
-    if (Object.keys(diffs).length) resolved.storage.setItem(PRIMITIVE_KEY, JSON.stringify({ schemaVersion: 1, values: diffs }));
-    else resolved.storage.removeItem(PRIMITIVE_KEY);
-    return { ok: true as const, diagnostics: [] as readonly Diagnostic[] };
-  } catch {
-    return { ok: false as const, diagnostics: [] as readonly Diagnostic[] };
-  }
+  const ok = saveSettings({
+    storage: resolved.storage, key: PRIMITIVE_KEY,
+    readable: source => parsePrimitiveOverrides(JSON.parse(source)).success,
+  }, Object.keys(diffs).length ? JSON.stringify(parsed.data) : null);
+  return { ok, diagnostics: [] as readonly Diagnostic[] };
 };
 
 export const nextElementSelection = (
@@ -216,14 +226,8 @@ export const resetIntentGroup = (groupId: string, catalog: ElementCatalog, store
 export const resetFramework = (store?: Partial<PreferenceStore>) => {
   const resolved = resolve(store);
   if (!resolved) return { ok: false as const };
-  try {
-    resolved.storage.removeItem(ELEMENT_KEY);
-    resolved.storage.removeItem(LEGACY_ELEMENT_KEY);
-    resolved.storage.removeItem(PRIMITIVE_KEY);
-    resolved.storage.removeItem(RULE_DRAFT_KEY);
-    resolved.storage.removeItem(LEGACY_RULE_DRAFT_KEY);
-    return { ok: true as const };
-  } catch {
-    return { ok: false as const };
-  }
+  const elements = writeElements(empty(), resolved);
+  const primitives = savePrimitiveDiffs({}, resolved);
+  const drafts = writeRuleDrafts(emptyDrafts(), resolved);
+  return { ok: elements.ok && primitives.ok && drafts };
 };

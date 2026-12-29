@@ -14,14 +14,25 @@ interface StoredGlassCardSettings {
 export const serializeGlassCardSettings = (input: Partial<GlassCardSettings>) =>
   JSON.stringify({ version: 1, settings: sanitizeGlassCardSettings(input) } satisfies StoredGlassCardSettings);
 
+const readSettings = (source: string) => {
+  const parsed = JSON.parse(source) as Partial<StoredGlassCardSettings> | null;
+  if (parsed?.version !== 1 || !parsed.settings || typeof parsed.settings !== "object" || Array.isArray(parsed.settings)) return null;
+  return parsed.settings;
+};
+
+export const glassCardStore = {
+  key: GLASS_CARD_STORAGE_KEY,
+  readable(source: string) {
+    const settings = readSettings(source);
+    if (!settings) return false;
+    const valid = sanitizeGlassCardSettings(settings);
+    return Object.entries(settings).every(([key, value]) => value === valid[key as keyof GlassCardSettings]);
+  },
+};
+
 export const parseStoredGlassCardSettings = (source: string | null): GlassCardSettings => {
-  if (!source) return { ...defaultGlassCardSettings };
   try {
-    const parsed = JSON.parse(source) as Partial<StoredGlassCardSettings>;
-    if (parsed.version !== 1 || !parsed.settings || typeof parsed.settings !== "object") {
-      return { ...defaultGlassCardSettings };
-    }
-    return sanitizeGlassCardSettings(parsed.settings);
+    return sanitizeGlassCardSettings(source ? readSettings(source) ?? {} : {});
   } catch {
     return { ...defaultGlassCardSettings };
   }

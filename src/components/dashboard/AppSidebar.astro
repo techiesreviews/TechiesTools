@@ -1,4 +1,5 @@
 ---
+import StorageNotice from "../settings/StorageNotice.astro";
 import SearchField from "../ui/SearchField.astro";
 import SiteSearch from "./SiteSearch.astro";
 import SidebarItem from "./SidebarItem.astro";
@@ -56,10 +57,12 @@ const isAppActive = (id: string) => pagePath === appPath({ id }) || (Object.hasO
   </button>
 </aside>
 
+<StorageNotice />
 <SiteSearch showShortcuts={showShortcuts} />
 
 <script>
   import "../../framework/site-theme/browser.ts";
+  import { reportSettingsSave, saveSettings } from "../../shared/settings-storage.ts";
 
   const sidebar = document.querySelector<HTMLElement>("#app-sidebar");
   const collapseButton = sidebar?.querySelector<HTMLButtonElement>("[data-sidebar-collapse]");
@@ -71,12 +74,21 @@ const isAppActive = (id: string) => pagePath === appPath({ id }) || (Object.hasO
   const storageKey = "techies-tools:main-menu:v1";
   let lastExpandedWidth = defaultWidth;
 
+  const parseMenu = (source: string | null) => {
+    try {
+      const menu = JSON.parse(source ?? "null");
+      return menu && (menu.version === undefined || menu.version === 1)
+        && ["expanded", "collapsed"].includes(menu.state) && Number.isFinite(menu.width) ? menu : null;
+    } catch { return null; }
+  };
+
   const saveState = (state: "expanded" | "collapsed") => {
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify({ state, width: lastExpandedWidth }));
-    } catch {
-      // Storage can be unavailable in privacy modes; UI still works in-memory.
-    }
+      const expected = localStorage.getItem(storageKey);
+      // A toggle only changes the state. Keep any width another tab saved.
+      const width = sidebar?.dataset.sidebarResizing === "true" ? lastExpandedWidth : parseMenu(expected)?.width ?? lastExpandedWidth;
+      saveSettings({ key: storageKey, expected, readable: source => parseMenu(source) !== null }, JSON.stringify({ state, width }));
+    } catch { reportSettingsSave(storageKey, false); }
   };
 
   const setExpandedState = (width = lastExpandedWidth, persist = true) => {
@@ -110,7 +122,7 @@ const isAppActive = (id: string) => pagePath === appPath({ id }) || (Object.hasO
 
   const restoreState = () => {
     try {
-      const saved = JSON.parse(window.localStorage.getItem(storageKey) ?? "null");
+      const saved = parseMenu(localStorage.getItem(storageKey));
       if (saved && Number.isFinite(saved.width)) lastExpandedWidth = Math.min(Math.max(saved.width, collapseThreshold + 1), maxWidth);
       if (saved?.state === "collapsed") setCollapsedState(false);
       else setExpandedState(lastExpandedWidth, false);
@@ -168,8 +180,6 @@ const isAppActive = (id: string) => pagePath === appPath({ id }) || (Object.hasO
       collapseButton.removeEventListener("pointermove", handlePointerMove);
       collapseButton.removeEventListener("pointerup", handlePointerUp);
       collapseButton.removeEventListener("pointercancel", handlePointerUp);
-      sidebar.dataset.sidebarResizing = "";
-
       const currentWidth = sidebar.getBoundingClientRect().width;
 
       if (moved) {
@@ -180,6 +190,7 @@ const isAppActive = (id: string) => pagePath === appPath({ id }) || (Object.hasO
         }
       }
 
+      sidebar.dataset.sidebarResizing = "";
       window.setTimeout(() => {
         if (sidebar) {
           sidebar.dataset.sidebarDragging = "";

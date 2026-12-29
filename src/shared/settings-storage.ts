@@ -1,0 +1,56 @@
+export type SettingsStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+type SettingsStore = {
+  key: string;
+  legacyKey?: string;
+  readable: (source: string) => boolean;
+  storage?: SettingsStorage;
+  expected?: string | null;
+};
+
+const originals = new Map<string, string>();
+const unsaved = new Set<string>();
+const updates = new EventTarget();
+
+export function watchSettingsStorage(render: (originals: ReadonlyMap<string, string>, unsaved: boolean) => void) {
+  const update = () => render(originals, unsaved.size > 0);
+  updates.addEventListener("change", update);
+  update();
+}
+
+export function reportSettingsSave(key: string, saved: boolean) {
+  const changed = saved ? unsaved.delete(key) : !unsaved.has(key);
+  if (!saved) unsaved.add(key);
+  if (changed) updates.dispatchEvent(new Event("change"));
+  return saved;
+}
+
+// Check the text at save time. Another tab may already have replaced what we loaded.
+export function saveSettings(store: SettingsStore, value: string | null) {
+  const { key, legacyKey, readable } = store;
+  try {
+    const storage = store.storage ?? localStorage;
+    const keys = legacyKey ? [key, legacyKey] : [key];
+    const current = keys.map(name => storage.getItem(name));
+    if (store.expected !== undefined && current[0] !== store.expected) return reportSettingsSave(key, false);
+    for (const [index, name] of keys.entries()) {
+      const source = current[index];
+      if (source === null) continue;
+      let valid;
+      try { valid = readable(source); } catch { valid = false; }
+      if (valid) continue;
+      const backup = name + ":backup";
+      originals.set(name, source);
+      updates.dispatchEvent(new Event("change"));
+      if (storage.getItem(backup) !== source) storage.setItem(backup, source);
+      if (storage.getItem(backup) !== source) return reportSettingsSave(key, false);
+    }
+    // Never replace a newer save made while we were keeping the original.
+    if (keys.some((name, i) => storage.getItem(name) !== current[i])) return reportSettingsSave(key, false);
+    if (value === null) storage.removeItem(key);
+    else storage.setItem(key, value);
+    if (legacyKey) storage.removeItem(legacyKey);
+    return reportSettingsSave(key, true);
+  } catch {
+    return reportSettingsSave(key, false);
+  }
+}
