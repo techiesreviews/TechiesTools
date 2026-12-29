@@ -57,3 +57,16 @@ test("the storage status stays mounted and reports originals, failed writes and 
   assert.ok(save(first));
   assert.deepEqual(events.at(-1), [copies, false]);
 });
+
+test("pages without a settings header put the notice first in main", async t => {
+  const download = {};
+  const notice = { querySelector: selector => selector === "a" ? download : {} };
+  const main = { prepend: t.mock.fn(), append: t.mock.fn() };
+  const document = { querySelector: selector => ({
+    "[data-storage-notice]": notice, ".settings-bar__header": null, main,
+  })[selector] };
+  await runClient(t, "settings/StorageNotice", { document });
+  t.after(() => { if (download.href) URL.revokeObjectURL(download.href); });
+  assert.deepEqual(main.prepend.mock.calls.map(call => call.arguments), [[notice]]);
+  assert.equal(main.append.mock.callCount(), 0);
+});
