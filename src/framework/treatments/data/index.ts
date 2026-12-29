@@ -1,21 +1,11 @@
-import type { Declaration, TreatmentDefinition } from "../../model/index.ts";
+import type { Declaration } from "../../model/index.ts";
 import {
+  definition,
   choiceDeclaration as choice,
   dimensionDeclaration as dimension,
   tokenDeclaration as token,
 } from "../declarations.ts";
 import { createNativeAccentDefinition } from "../native-accent.ts";
-
-const definition = (
-  id: string,
-  declarations: Record<string, Declaration>,
-  label: string,
-  semanticHtml: string,
-): TreatmentDefinition => ({
-  schemaVersion: 1,
-  rules: [{ id: "base", kind: "base", selector: `:where(${id})`, declarations }],
-  specimens: [{ id: "default", label, semanticHtml, demonstrates: ["base"] }],
-});
 
 const cellSpacing = (): Record<string, Declaration> => ({
   "padding-block-start": dimension("Block start padding", "spacing", ["2xs", "xs"], "2xs"),
