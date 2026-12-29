@@ -13,6 +13,10 @@ export type FrameworkState = {
 };
 type FrameworkStateDiff = Partial<FrameworkState> & { version: 1 };
 
+// Browsers also allow getRandomValues on local HTTP previews.
+export const newColorId = (source = crypto) =>
+  source.randomUUID?.() ?? `color-${source.getRandomValues(new Uint32Array(4)).join("-")}`;
+
 // Original v1 rows have no ID. Give them the same identity in every tab.
 export const colorKey = (color: Color, index: number) => color.id ?? `palette-${index + 1}`;
 
