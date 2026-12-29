@@ -738,12 +738,12 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
     persistState();
   });
   root?.querySelector("[data-framework-reset]")?.addEventListener("click", () => {
-    saveSettings(uiStore, null);
+    const saved = saveSettings(uiStore, null);
     window.dispatchEvent(new CustomEvent("framework-site-theme:reset"));
     window.dispatchEvent(new CustomEvent("framework-elements:reset-framework"));
     applyState(defaultState);
     publishAll();
-    previousState = collectState();
+    if (saved) previousState = collectState();
   });
   loadGoogleFonts();
   window.setTimeout(publishAll, 0);
