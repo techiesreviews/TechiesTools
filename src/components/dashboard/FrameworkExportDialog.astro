@@ -315,6 +315,7 @@ const frameworkExportChoices = [
     if (pending) continueWithContrastDecision(pending.action, pending.requiredArtifact);
   });
   window.addEventListener("framework-accessibility:failed", () => {
+    if (improvementsDialog?.open) renderImprovements();
     feedback("Could not apply that contrast improvement. Review the current options and retry.", true);
   });
   const cancelImprovements = () => {

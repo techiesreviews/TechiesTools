@@ -308,10 +308,15 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
     validateForExport: () => applyAttempt(compileCandidate(diffs, loaded.diagnostics)),
     acceptAccessibilityRepair: (repair) => {
       const tokenRegistry = new Map(current.resolved.primitives.map((token) => [token.id, token.type] as const));
-      const latest = loadFrameworkPreferences({ ...configuredStore(), tokenRegistry }).elementDiffs;
+      const preferences = loadFrameworkPreferences({ ...configuredStore(), tokenRegistry });
+      const latest = preferences.elementDiffs;
       const framework = compileCandidate(latest).resolved;
       const prepared = prepareAccessibilityRepair({ framework, repair });
-      if (!prepared.success) return rejected(prepared.diagnostics);
+      if (!prepared.success) {
+        loaded = preferences;
+        diffs = latest;
+        return rejected(prepared.diagnostics);
+      }
       const definition = findDefinition(prepared.data.elementId);
       if (!definition) return rejected([{
         code: "controller.path",
