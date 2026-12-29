@@ -15,7 +15,7 @@ test("the storage status stays mounted and reports originals, failed writes and 
   const header = ["title", "reset"];
   const host = { prepend: item => header.unshift(item), append: item => header.push(item) };
   const document = { querySelector: selector => ({ "[data-storage-notice]": notice, ".settings-bar__header": host })[selector] };
-  await runClient(t, "settings/StorageNotice", { document });
+  await runClient(t, "settings/StorageNotice", { document, window: new EventTarget() });
   t.after(() => URL.revokeObjectURL(download.href));
   const events = [];
   watchSettingsStorage((originals, unsaved) => events.push([Object.fromEntries(originals), unsaved]));
@@ -42,6 +42,12 @@ test("the storage status stays mounted and reports originals, failed writes and 
   assert.equal(download.textContent, "Download original");
   assert.equal(download.download, "techies-tools-framework-ui-diffs-v1.txt");
   assert.equal(await (await fetch(download.href)).text(), "{ bad");
+  const backup = first + ":backup";
+  for (const newValue of ["another original", "{ bad"]) {
+    values.set(backup, newValue);
+    window.dispatchEvent(Object.assign(new Event("storage"), { key: backup, newValue }));
+    assert.equal(message.textContent.includes("We kept a copy"), newValue === "{ bad");
+  }
   assert.ok(save(second));
   const copies = { [first]: "{ bad", [second]: "unreadable" };
   assert.deepEqual(events.at(-1), [copies, false]);
@@ -98,7 +104,7 @@ test("a page-only original needs a download until confirmed Reset removes just t
   const document = { querySelector: selector => selector === "[data-storage-notice]" ? notice : null };
   await runClient(t, "settings/StorageNotice", { document, localStorage: storage });
   const store = { key, readable: () => false };
-  const otherCopies = download.hidden ? {} : await (await fetch(download.href)).json();
+  const otherCopies = download.hidden ? null : await (await fetch(download.href)).text();
   assert.equal(saveSettings(store, "edit"), false);
   assert.match(message.textContent, /no room.*download.*before you reload/i);
   assert.doesNotMatch(message.textContent, /We kept a copy/);
@@ -107,8 +113,8 @@ test("a page-only original needs a download until confirmed Reset removes just t
   requestSettingsReset(reset, [store], () => {});
   click(confirm);
   assert.doesNotMatch(message.textContent, /no room|did not save/);
-  if (Object.keys(otherCopies).length) {
-    assert.deepEqual(await (await fetch(download.href)).json(), otherCopies);
+  if (otherCopies !== null) {
+    assert.equal(await (await fetch(download.href)).text(), otherCopies);
     URL.revokeObjectURL(download.href);
   } else assert.equal(download.hidden, true);
 });
