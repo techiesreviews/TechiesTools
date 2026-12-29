@@ -40,12 +40,13 @@ test("the storage status stays mounted and reports originals, failed writes and 
   assert.equal(download.hidden, false);
   assert.equal(message.textContent, "Some saved settings could not be read. We kept a copy.");
   assert.equal(download.textContent, "Download original");
+  assert.equal(download.download, "techies-tools-framework-ui-diffs-v1.txt");
   assert.equal(await (await fetch(download.href)).text(), "{ bad");
   assert.ok(save(second));
   const copies = { [first]: "{ bad", [second]: "unreadable" };
   assert.deepEqual(events.at(-1), [copies, false]);
   assert.equal(download.textContent, "Download originals");
-  assert.match(download.download, /\.json$/);
+  assert.equal(download.download, "framework-original-settings.json");
   assert.deepEqual(await (await fetch(download.href)).json(), copies);
 
   storage.blocked = true;
