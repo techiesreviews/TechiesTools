@@ -6,6 +6,8 @@ Update the matching section and test when you change a transition. Test filename
 
 Before a save or reset replaces unreadable settings, `saveSettings` keeps the exact text under the same key with `:backup` at the end. Each key keeps its latest unreadable copy. The page offers a download. If the browser refuses the backup, the original stays in place and the page reports that changes were not saved.
 
+The notice asks for a download before reload if any copy exists only on this page. Confirming deletion clears the notice and download for the reset keys only.
+
 When there is no room for a backup, Reset in Framework, Pattern or Glass Card offers the original for download. Cancel, Escape and closing the dialog leave settings alone. Only “Delete original and reset” allows the tool to discard the original. If another tab changes the settings or their backup, the dialog updates the download and asks again. If a removal fails, the tool restores earlier removals and shows the save warning. If the browser also blocks restoration, the page keeps the text available to download until reload.
 
 See `framework-reset.test.mjs`, `settings-tabs.test.mjs`, `framework-elements.test.mjs`, `framework-site-theme.test.mjs`, `pattern-tabs.test.mjs` and `glass-tabs.test.mjs`.

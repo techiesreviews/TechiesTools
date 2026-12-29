@@ -8,11 +8,12 @@ export type SettingsStore = {
 };
 
 const originals = new Map<string, string>();
+const pageOnly = new Set<string>();
 const unsaved = new Set<string>();
 const updates = new EventTarget();
 
-export function watchSettingsStorage(render: (originals: ReadonlyMap<string, string>, unsaved: boolean) => void) {
-  const update = () => render(originals, unsaved.size > 0);
+export function watchSettingsStorage(render: (originals: ReadonlyMap<string, string>, unsaved: boolean, temporary: boolean) => void) {
+  const update = () => render(originals, unsaved.size > 0, pageOnly.size > 0);
   updates.addEventListener("change", update);
   update();
 }
@@ -24,8 +25,18 @@ export function reportSettingsSave(key: string, saved: boolean) {
   return saved;
 }
 
-export function keepOriginal(name: string, source: string) {
+export function keepOriginal(name: string, source: string, stored = false) {
+  if (stored) pageOnly.delete(name);
+  else pageOnly.add(name);
   originals.set(name, source);
+  updates.dispatchEvent(new Event("change"));
+}
+
+export function forgetOriginals(keys: Iterable<string>) {
+  for (const key of keys) {
+    originals.delete(key);
+    pageOnly.delete(key);
+  }
   updates.dispatchEvent(new Event("change"));
 }
 
@@ -44,12 +55,17 @@ export function saveSettings(store: SettingsStore, value: string | null) {
       try { valid = readable(source); } catch { valid = false; }
       if (valid) continue;
       const backup = name + ":backup";
-      keepOriginal(name, source);
-      if (storage.getItem(backup) !== source) {
-        if (storage.getItem(name) !== source) return reportSettingsSave(key, false);
-        storage.setItem(backup, source);
+      let stored = false;
+      try {
+        if (storage.getItem(backup) !== source) {
+          if (storage.getItem(name) !== source) return reportSettingsSave(key, false);
+          storage.setItem(backup, source);
+        }
+        stored = storage.getItem(backup) === source;
+        if (!stored) return reportSettingsSave(key, false);
+      } finally {
+        keepOriginal(name, source, stored);
       }
-      if (storage.getItem(backup) !== source) return reportSettingsSave(key, false);
     }
     // Never replace a newer save made while we were keeping the original.
     if (keys.some((name, i) => storage.getItem(name) !== current[i])) return reportSettingsSave(key, false);
