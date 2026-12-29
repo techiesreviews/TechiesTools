@@ -55,7 +55,7 @@ function mergeColors(saved: Color[], previous: Color[], current: Color[]) {
     return [{ ...mergeChangedFields(color, old, edit), id }];
   });
   for (const [id, color] of after) if (!before.has(id)) merged.push(color);
-  return merged.length ? merged : saved;
+  return merged.length ? merged : current;
 }
 
 export function updatedSettings(defaults: FrameworkState, previous: FrameworkState, current: FrameworkState, saved: FrameworkStateDiff) {
