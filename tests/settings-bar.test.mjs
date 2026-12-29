@@ -457,7 +457,8 @@ test("Export implements selected Variant A as a read-only consumer of four compi
   assert.match(browser, /framework-export:package-failed/);
   assert.match(browser, /framework-accessibility:failed/);
   assert.match(source, /framework-export:package-failed/);
-  assert.match(source, /framework-accessibility:failed/);
+  const failed = source.split('window.addEventListener("framework-accessibility:failed"')[1]?.split("\n  });")[0];
+  assert.match(failed, /if \(improvementsDialog\?\.open\) renderImprovements\(\)/);
   assert.match(source, /data-contrast-dialog/);
   assert.match(source, /data-contrast-element/);
   assert.match(source, /data-contrast-measurement/);

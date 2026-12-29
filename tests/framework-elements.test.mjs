@@ -517,4 +517,7 @@ test("an old contrast suggestion cannot replace a newer colour on the same rule"
   const result = b.acceptAccessibilityRepair(repair);
   assert.ok(result.diagnostics.some(item => item.code === "accessibility.repair-invalid"));
   assert.equal(tab().ruleDeclarationSource("button", "base").data, source);
+  assert.deepEqual(b.current().accessibilityAdvisories, a.current().accessibilityAdvisories);
+  assert.equal(b.ruleDeclarationSource("button", "base").data, source);
+  assert.deepEqual(b.validateForExport().accessibilityAdvisories, a.current().accessibilityAdvisories);
 });
