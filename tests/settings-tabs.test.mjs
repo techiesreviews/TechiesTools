@@ -112,3 +112,32 @@ test("Add color gives each tab a distinct row ID when randomUUID is unavailable"
   assert.notEqual(id, otherId);
   assert.equal(newColorId({ randomUUID: () => "sample-id" }), "sample-id");
 });
+
+test("Framework reset returns Preview and export to baseline only after saved values clear", async () => {
+  const { createFrameworkController } = await import("../src/framework/controller/index.ts");
+  const { buildElementCatalog } = await import("../src/framework/catalog/index.ts");
+  const catalog = buildElementCatalog({ guidance: [], treatments: [], tokens: new Map() }).data;
+  const values = new Map();
+  const storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem(key) {
+      if (this.blocked && key.includes("primitive-diffs")) throw new Error("Removal blocked");
+      values.delete(key);
+    },
+  };
+  const tab = createFrameworkController({ catalog, sourceRevision: "test", identity: { id: "demo", name: "Demo" } }, { storage });
+  const radius = () => tab.current().resolved.primitives.find(token => token.id === "variable.radius").value;
+  tab.updatePrimitives({ variables: { "--radius": "5px" } }, { variables: { "--radius": "1px" } });
+  const before = new Map(values);
+  storage.blocked = true;
+  tab.resetFramework();
+  assert.equal(radius(), "5px");
+  assert.match(tab.validateForExport().artifacts.tokens.value.value, /--radius:\s*5px;/);
+  assert.deepEqual(values, before);
+  storage.blocked = false;
+  tab.resetFramework();
+  assert.equal(radius(), "1px");
+  assert.match(tab.validateForExport().artifacts.tokens.value.value, /--radius:\s*1px;/);
+  assert.equal(values.size, 0);
+});
