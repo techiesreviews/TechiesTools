@@ -14,7 +14,7 @@
 </dialog>
 
 <script>
-  import { watchSettingsStorage } from "../../shared/settings-storage.ts";
+  import { setOriginalDownload, watchSettingsStorage } from "../../shared/settings-storage.ts";
 
   const notice = document.querySelector<HTMLElement>("[data-storage-notice]");
   const message = notice?.querySelector("span");
@@ -30,18 +30,7 @@
         temporary ? "Your browser had no room to keep a copy. Download the original settings before you reload."
           : originals.size ? "Some saved settings could not be read. We kept a copy." : "",
       ].filter(Boolean).join(" ");
-      download.hidden = !originals.size;
-      if (download.href) URL.revokeObjectURL(download.href);
-      if (!originals.size) return;
-      const single = originals.size === 1;
-      const text = single ? [...originals.values()][0] : JSON.stringify(Object.fromEntries(originals), null, 2);
-      const keys = [...originals.keys()];
-      const tools = new Set(keys.map(key => key.split(":")[1] || "settings"));
-      download.download = single
-        ? keys[0].replaceAll(":", "-") + ".txt"
-        : [...tools].join("-") + "-original-settings.json";
-      download.textContent = single ? "Download original" : "Download originals";
-      download.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+      setOriginalDownload(download, originals);
     });
   }
 </script>

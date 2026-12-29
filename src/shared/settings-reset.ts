@@ -1,4 +1,4 @@
-import { forgetOriginals, keepOriginal, reportSettingsSave, type SettingsStore } from "./settings-storage.ts";
+import { setOriginalDownload, forgetOriginals, keepOriginal, reportSettingsSave, type SettingsStore } from "./settings-storage.ts";
 
 type Snapshot = Map<string, string | null>;
 
@@ -111,15 +111,7 @@ export function requestSettingsReset(button: HTMLElement, stores: SettingsStore[
     message.textContent = (changed ? "The saved settings changed. " : "") + (copies.size
       ? "Your browser has no room to keep a copy of the old settings. Reset will permanently delete them."
       : "Reset will delete the new settings too.");
-    if (link.href) URL.revokeObjectURL(link.href);
-    link.hidden = !copies.size;
-    if (copies.size) {
-      const single = copies.size === 1;
-      const text = single ? [...copies.values()][0] : JSON.stringify(Object.fromEntries(copies), null, 2);
-      link.textContent = single ? "Download original" : "Download originals";
-      link.download = single ? "original-settings.txt" : "original-settings.json";
-      link.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-    }
+    setOriginalDownload(link, copies);
     if (!dialog.open) dialog.showModal();
     cancel.focus();
   };

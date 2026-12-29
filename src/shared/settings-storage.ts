@@ -80,3 +80,18 @@ export function saveSettings(store: SettingsStore, value: string | null) {
     return reportSettingsSave(key, false);
   }
 }
+
+export function setOriginalDownload(link: HTMLAnchorElement, originals: ReadonlyMap<string, string>) {
+  link.hidden = !originals.size;
+  if (link.href) URL.revokeObjectURL(link.href);
+  if (!originals.size) return;
+  const single = originals.size === 1;
+  const text = single ? [...originals.values()][0] : JSON.stringify(Object.fromEntries(originals), null, 2);
+  const keys = [...originals.keys()];
+  const tools = new Set(keys.map(key => key.split(":")[1] || "settings"));
+  link.download = single
+    ? keys[0].replaceAll(":", "-") + ".txt"
+    : [...tools].join("-") + "-original-settings.json";
+  link.textContent = single ? "Download original" : "Download originals";
+  link.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+}
