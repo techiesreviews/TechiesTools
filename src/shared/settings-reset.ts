@@ -5,6 +5,7 @@ type Snapshot = Map<string, string | null>;
 function readReset(stores: SettingsStore[]) {
   const values: Snapshot = new Map();
   const copies = new Map<string, string>();
+  const backups: Snapshot = new Map();
   for (const { key, legacyKey, readable } of stores) {
     for (const name of legacyKey ? [key, legacyKey] : [key]) {
       const text = localStorage.getItem(name);
@@ -12,10 +13,15 @@ function readReset(stores: SettingsStore[]) {
       if (text === null) continue;
       let valid;
       try { valid = readable(text); } catch { valid = false; }
-      if (!valid && localStorage.getItem(name + ":backup") !== text) copies.set(name, text);
+      if (!valid) {
+        const backup = name + ":backup";
+        const saved = localStorage.getItem(backup);
+        backups.set(backup, saved);
+        if (saved !== text) copies.set(name, text);
+      }
     }
   }
-  return { values, copies };
+  return { values, copies, backups };
 }
 
 const unchanged = (values: Snapshot) =>
@@ -30,12 +36,13 @@ function restore(before: Snapshot, written: Snapshot) {
   }
 }
 
-function keepCopies(copies: Map<string, string>) {
+function keepCopies({ copies, backups }: ReturnType<typeof readReset>) {
   const before: Snapshot = new Map(), written: Snapshot = new Map();
   try {
     for (const [key, text] of copies) {
       const backup = key + ":backup";
       const old = localStorage.getItem(backup);
+      if (old !== backups.get(backup) || localStorage.getItem(key) !== text) throw new Error("Settings changed");
       localStorage.setItem(backup, text);
       before.set(backup, old);
       written.set(backup, text);
@@ -74,7 +81,7 @@ export function requestSettingsReset(button: HTMLElement, stores: SettingsStore[
   let snapshot: ReturnType<typeof readReset>;
   try {
     snapshot = readReset(stores);
-    if (keepCopies(snapshot.copies)) {
+    if (keepCopies(snapshot)) {
       if (!unchanged(snapshot.values)) return failed();
       return apply(false);
     }
@@ -114,7 +121,7 @@ export function requestSettingsReset(button: HTMLElement, stores: SettingsStore[
   cancel.addEventListener("click", () => dialog.close(), options);
   confirm.addEventListener("click", () => {
     try {
-      if (!unchanged(snapshot.values)) {
+      if (!unchanged(snapshot.values) || !unchanged(snapshot.backups)) {
         snapshot = readReset(stores);
         show(true);
         return;
