@@ -2,6 +2,12 @@
 
 Update the matching section and test when you change a transition. Test filenames refer to `tests/`.
 
+## Saving settings
+
+Before a save or reset replaces unreadable settings, `saveSettings` keeps the exact text under the same key with `:backup` at the end. Each key keeps its latest unreadable copy. The settings bar offers a download. If the browser refuses the backup, the original stays in place and the page reports that changes were not saved.
+
+See `settings-tabs.test.mjs`, `framework-elements.test.mjs`, `framework-site-theme.test.mjs`, `pattern-tabs.test.mjs` and `glass-tabs.test.mjs`.
+
 ## Framework settings
 
 `mergeState` restores saved differences over starter defaults. `persistState` saves only the open panel or selected element on navigation. For design edits, `updatedSettings` compares this tab's controls with their previous values and applies the changes to the latest saved settings. `mergeColors` matches palette rows by ID, using their original position for older saves. `updatePrimitives` applies only this tab's changes to the latest saved values, keeping other edits from open tabs. Until reload, the Framework settings bar, Preview and export use the values shown in this tab. Framework Reset clears saved differences.
@@ -10,7 +16,7 @@ See `settings-tabs.test.mjs` and `settings-bar.test.mjs`.
 
 ## Element CSS
 
-`editRuleDeclarations` saves valid CSS by rule path. Invalid text becomes a draft and Preview keeps the last valid result. If storage refuses a draft or its removal, the editor reports it. `select` and `acceptAccessibilityRepair` read the latest saved rules. `prepareAccessibilityRepair` checks both measured declarations before applying a suggestion. If the rule has changed, the dialog refreshes its suggestions from the saved rules. `resetElement` and `resetGroup` clear only the matching edits and drafts. `resetFramework` clears them all.
+`editRuleDeclarations` saves valid CSS by rule path. Invalid text becomes a draft and Preview keeps the last valid result. If storage refuses a draft or its removal, the editor reports it. `select` and `acceptAccessibilityRepair` read the latest saved rules. `prepareAccessibilityRepair` checks both measured declarations before applying a suggestion. If the rule has changed, the dialog refreshes its suggestions from the saved rules. It shows the error and moves focus to the first new option or the heading. `resetElement` and `resetGroup` clear only the matching edits and drafts. `resetFramework` clears them all.
 
 See `framework-elements.test.mjs` and `accessibility-repair.test.mjs`.
 

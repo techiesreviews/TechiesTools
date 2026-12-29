@@ -521,3 +521,47 @@ test("an old contrast suggestion cannot replace a newer colour on the same rule"
   assert.equal(b.ruleDeclarationSource("button", "base").data, source);
   assert.deepEqual(b.validateForExport().accessibilityAdvisories, a.current().accessibilityAdvisories);
 });
+
+for (const name of ["element-diffs:v2", "element-diffs:v1", "rule-drafts:v2", "rule-drafts:v1", "primitive-diffs:v1"]) {
+  const key = "techies-tools:framework:" + name;
+  const backup = key + ":backup";
+  const edit = (tab) => {
+    if (name.startsWith("primitive")) tab.updatePrimitives({ variables: { "--radius": "5px" } }, { variables: { "--radius": "1px" } });
+    else tab.editRuleDeclarations("a", "base", name.startsWith("rule-drafts") ? "color: red; }" : "color: red;");
+  };
+  test(name + " keeps the exact unreadable text through edits, a second tab and reset", () => {
+    for (const raw of ["", " { unfinished\n", '{"schemaVersion":99,"entries":{}}']) {
+      const { storage, values } = memoryStorage();
+      values.set(key, raw);
+      const a = createFrameworkController(input(), { storage });
+      const b = createFrameworkController(input(), { storage });
+      edit(a);
+      assert.equal(values.get(backup), raw);
+      assert.notEqual(values.get(key), raw);
+      edit(b);
+      assert.equal(values.get(backup), raw);
+      values.set(key, "new broken data");
+      a.resetFramework();
+      assert.equal(values.get(backup), "new broken data");
+      assert.equal(values.has(key), false);
+    }
+  });
+  test(name + " keeps the original when a backup fails and retries on the next save", () => {
+    const { storage, values } = memoryStorage();
+    values.set(key, "broken");
+    values.set(backup, "earlier");
+    const write = storage.setItem;
+    storage.setItem = (k, text) => {
+      if (k === backup) throw new Error("Full");
+      write(k, text);
+    };
+    const tab = createFrameworkController(input(), { storage });
+    edit(tab);
+    assert.equal(values.get(key), "broken");
+    assert.equal(values.get(backup), "earlier");
+    values.set(backup, "broken");
+    edit(tab);
+    assert.notEqual(values.get(key), "broken", "the same backup needs no second write");
+    assert.equal(values.get(backup), "broken");
+  });
+}

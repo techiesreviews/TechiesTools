@@ -1,21 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { getPatternDefinition } from "../src/patterns/registry.ts";
-import { parseStoredPatternState, selectedPatternOption } from "../src/patterns/engine.ts";
+import { parseStoredPatternState, patternStorageKey, selectedPatternOption } from "../src/patterns/engine.ts";
 
 let tabId = 0;
 function patternTabs(t, patternId = "button") {
-  let stored = null;
+  const values = new Map();
   const definition = getPatternDefinition(patternId);
-  const read = () => parseStoredPatternState(definition, stored);
+  const read = () => parseStoredPatternState(definition, values.get(patternStorageKey(definition)));
   const storage = {
     full: false,
-    getItem: () => stored,
-    setItem(_, value) {
+    getItem: key => values.get(key) ?? null,
+    setItem(key, value) {
       if (this.full) throw new DOMException("Storage full", "QuotaExceededError");
-      stored = value;
+      values.set(key, value);
     },
-    removeItem() { stored = null; },
+    removeItem(key) { values.delete(key); },
   };
   const globals = { localStorage: storage, document: {}, window: new EventTarget() };
   globals.window.matchMedia = () => ({ matches: false });
@@ -117,3 +117,23 @@ test("retrying a pattern edit keeps attributes saved by the other tab", async t 
   assert.equal(selected("density"), "compact");
   assert.equal(selected("tone"), "accent");
 });
+
+for (const id of ["button", "listing-card", "stacked-scroll-panel"]) {
+  test(id + " keeps unreadable settings across tabs, even after a blocked save", async t => {
+    const { tab, storage, read } = patternTabs(t, id);
+    const key = patternStorageKey(getPatternDefinition(id));
+    const a = await tab(), b = await tab();
+    for (const raw of [" { bad", JSON.stringify({ version: 99, patternId: id, state: {} })]) {
+      storage.setItem(key, raw);
+      storage.full = true;
+      a.rename("first");
+      assert.equal(storage.getItem(key), raw);
+      storage.full = false;
+      a.rename("second");
+      assert.equal(storage.getItem(key + ":backup"), raw);
+      b.rename("third");
+      assert.equal(read().exportName, "third");
+      assert.equal(storage.getItem(key + ":backup"), raw);
+    }
+  });
+}

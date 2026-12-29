@@ -1,15 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseStoredGlassCardSettings } from "../src/glass-card/preferences.ts";
+import { GLASS_CARD_STORAGE_KEY as key, parseStoredGlassCardSettings } from "../src/glass-card/preferences.ts";
 
-test("glass inputs, light movement and scene changes keep other tabs' settings until reset", async t => {
-  let stored = null;
-  const read = () => parseStoredGlassCardSettings(stored);
+function glassTabs(t) {
+  const values = new Map();
+  const read = () => parseStoredGlassCardSettings(values.get(key));
   const globals = {
     localStorage: {
-      getItem: () => stored,
-      setItem: (_, value) => { stored = value; },
-      removeItem: () => { stored = null; },
+      getItem: k => values.get(k) ?? null,
+      setItem: (k, value) => values.set(k, value),
+      removeItem: k => values.delete(k),
     },
     document: {}, requestAnimationFrame: () => 1, cancelAnimationFrame() {},
   };
@@ -40,6 +40,11 @@ test("glass inputs, light movement and scene changes keep other tabs' settings u
       handle, settings, reset,
     };
   }
+  return { tab, read, values };
+}
+
+test("glass inputs, light movement and scene changes keep other tabs' settings until reset", async t => {
+  const { tab, read, values } = glassTabs(t);
   const a = await tab("a"), b = await tab("b");
   a.change("blur", "52");
   b.change("lightColor", "#123456");
@@ -52,8 +57,23 @@ test("glass inputs, light movement and scene changes keep other tabs' settings u
   assert.equal(read().lightColor, "#123456");
   assert.equal(read().scene, "image");
   a.reset.dispatchEvent(new Event("click"));
-  assert.equal(stored, null);
+  assert.equal(values.has(key), false);
   b.change("blur", "12");
   assert.equal(read().lightColor, "#ffffff");
   assert.equal(read().blur, 12);
+});
+
+test("Glass card keeps the original and another tab's changes when a backup is needed", async t => {
+  const { tab, read, values } = glassTabs(t);
+  values.set(key, " { lost\n");
+  const a = await tab("first"), b = await tab("second");
+  a.change("blur", "41");
+  b.change("lightColor", "#123456");
+  assert.equal(values.get(key + ":backup"), " { lost\n");
+  assert.equal(read().blur, 41);
+  assert.equal(read().lightColor, "#123456");
+  values.set(key, '{"version":99}');
+  a.reset.dispatchEvent(new Event("click"));
+  assert.equal(values.get(key + ":backup"), '{"version":99}');
+  assert.equal(values.has(key), false);
 });

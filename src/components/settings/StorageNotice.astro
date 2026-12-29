@@ -1,0 +1,39 @@
+<p role="status" data-storage-notice hidden>
+  <span></span>
+  <a hidden>Download original</a>
+</p>
+
+<script>
+  import { watchSettingsStorage } from "../../shared/settings-storage.ts";
+
+  const notice = document.querySelector<HTMLElement>("[data-storage-notice]");
+  const message = notice?.querySelector("span");
+  const download = notice?.querySelector("a");
+  if (notice && message && download) {
+    // Tools have a fixed settings header. Other pages can still save the main menu.
+    const host = document.querySelector(".settings-bar__header") ?? document.querySelector("main");
+    host?.prepend(notice);
+    watchSettingsStorage((originals, unsaved) => {
+      notice.hidden = !unsaved && !originals.size;
+      message.textContent = unsaved ? "Changes not saved." : "Kept unreadable settings.";
+      download.hidden = !originals.size;
+      if (!originals.size) return;
+      if (download.href) URL.revokeObjectURL(download.href);
+      const single = originals.size === 1;
+      const text = single ? [...originals.values()][0] : JSON.stringify(Object.fromEntries(originals), null, 2);
+      download.download = single ? "original-settings.txt" : "original-settings.json";
+      download.textContent = single ? "Download original" : "Download originals";
+      download.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+    });
+  }
+</script>
+
+<style>
+  [data-storage-notice] { margin:0; padding-block:4px; font:500 12px/1.4 var(--font-body); color:var(--foreground); }
+  [data-storage-notice] a { color:inherit; font-weight:700; text-decoration:underline; text-underline-offset:.15em; }
+  [data-storage-notice] a:focus-visible { outline:2px solid var(--semantic-focus); outline-offset:2px; }
+  [data-storage-notice] a:active { color:var(--primary); }
+  @media (pointer:coarse) {
+    [data-storage-notice] a:not([hidden]) { display:inline-flex; align-items:center; min-block-size:44px; }
+  }
+</style>

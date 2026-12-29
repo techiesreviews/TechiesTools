@@ -141,3 +141,28 @@ test("Framework reset returns Preview and export to baseline only after saved va
   assert.match(tab.validateForExport().artifacts.tokens.value.value, /--radius:\s*1px;/);
   assert.equal(values.size, 0);
 });
+
+test("restoring legacy rows and opening a panel keeps a different tab's palette edit", async () => {
+  const { persistSettings, restoredColors } = await import("../src/framework/preferences/ui.ts");
+  const { FRAMEWORK_UI_DIFF_STORAGE_KEY: key } = await import("../src/framework/colors/palette-preferences.ts");
+  const legacy = [...defaults.colors, { name: "Accent", hex: "#123456" }, { name: "Paper", hex: "#EEEEEE" }];
+  const previous = { ...defaults, colors: restoredColors(legacy) };
+  assert.deepEqual(previous.colors.map(row => row.id), ["palette-1", "palette-2", "palette-3"]);
+  const values = new Map();
+  const storage = {
+    getItem: name => values.get(name) ?? null,
+    setItem: (name, value) => values.set(name, value),
+    removeItem: name => values.delete(name),
+  };
+  for (const raw of [" { bad", '{"version":99,"colors":42}']) {
+    values.set(key, raw);
+    const colors = previous.colors.map((row, i) => i === 1 ? { ...row, hex: "#ABCDEF" } : row);
+    persistSettings(storage, defaults, defaults, { ...previous, colors });
+    assert.equal(values.get(key + ":backup"), raw);
+    persistSettings(storage, defaults, previous, { ...defaults, openAccordion: "type" }, "openAccordion");
+    const result = JSON.parse(values.get(key));
+    assert.equal(result.openAccordion, "type");
+    assert.deepEqual(result.colors, colors);
+    assert.equal(values.get(key + ":backup"), raw);
+  }
+});

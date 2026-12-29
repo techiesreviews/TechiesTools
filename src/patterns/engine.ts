@@ -365,15 +365,23 @@ export const serializePatternState = (definition: PatternDefinition, input: Part
   state: sanitizePatternState(definition, input),
 });
 
-export const parseStoredPatternState = (definition: PatternDefinition, source: string | null): PatternState => {
-  if (!source) return defaultPatternState(definition);
+export const readPatternState = (definition: PatternDefinition, source: string | null) => {
+  const fallback = { state: defaultPatternState(definition), readable: source === null };
+  if (!source) return fallback;
   try {
-    const parsed = JSON.parse(source) as { version?: unknown; patternId?: unknown; state?: Partial<PatternState> };
-    if (![1, 2, 3].includes(Number(parsed.version)) || parsed.patternId !== definition.id || !parsed.state || typeof parsed.state !== "object") {
-      return defaultPatternState(definition);
-    }
-    return sanitizePatternState(definition, parsed.state);
+    const parsed = JSON.parse(source) as { version?: number; patternId?: string; state?: Partial<PatternState> };
+    const input = parsed.state;
+    if (![1, 2, 3].includes(parsed.version ?? 0) || parsed.patternId !== definition.id || !input || typeof input !== "object" || Array.isArray(input)) return fallback;
+    const state = sanitizePatternState(definition, input);
+    const readable = typeof input.source === "string" && Object.entries(input).every(([key, value]) =>
+      key === "attributes"
+        ? value && typeof value === "object" && !Array.isArray(value) && Object.entries(value).every(([name, attr]) => state.attributes[name] === attr)
+        : value === state[key as keyof PatternState]);
+    return { state, readable };
   } catch {
-    return defaultPatternState(definition);
+    return fallback;
   }
 };
+
+export const parseStoredPatternState = (definition: PatternDefinition, source: string | null): PatternState =>
+  readPatternState(definition, source).state;

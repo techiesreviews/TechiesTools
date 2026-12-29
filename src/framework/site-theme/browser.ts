@@ -1,3 +1,4 @@
+import { saveSettings } from "../../shared/settings-storage.ts";
 import {
   FRAMEWORK_SITE_THEME_STORAGE_KEY,
   parseFrameworkSiteTheme,
@@ -33,12 +34,22 @@ const applyTheme = (theme: FrameworkSiteTheme) => {
   syncFontStylesheet(theme.fontStylesheet);
 };
 
+const themeStore = {
+  key: FRAMEWORK_SITE_THEME_STORAGE_KEY,
+  readable(source: string) {
+    const theme = parseFrameworkSiteTheme(source);
+    if (!theme) return false;
+    const raw = JSON.parse(source);
+    return !Array.isArray(raw.variables) && Object.keys(raw.variables).length === Object.keys(theme.variables).length
+      && raw.fontStylesheet === theme.fontStylesheet;
+  },
+};
+
 const resetTheme = () => {
   appliedVariables.forEach((name) => root.style.removeProperty(name));
   appliedVariables.clear();
   delete root.dataset.frameworkSiteTheme;
   syncFontStylesheet();
-  try { localStorage.removeItem(FRAMEWORK_SITE_THEME_STORAGE_KEY); } catch { /* Recovery stays available without storage. */ }
 };
 
 const storedTheme = (() => {
@@ -51,10 +62,13 @@ window.addEventListener("framework-site-theme:update", (event) => {
   const theme = parseFrameworkSiteTheme(JSON.stringify((event as CustomEvent).detail));
   if (!theme) return;
   applyTheme(theme);
-  try { localStorage.setItem(FRAMEWORK_SITE_THEME_STORAGE_KEY, JSON.stringify(theme)); } catch { /* Live theme still works in-memory. */ }
+  saveSettings(themeStore, JSON.stringify(theme));
 });
 
-window.addEventListener("framework-site-theme:reset", resetTheme);
+window.addEventListener("framework-site-theme:reset", () => {
+  resetTheme();
+  saveSettings(themeStore, null);
+});
 window.addEventListener("storage", (event) => {
   if (event.key !== FRAMEWORK_SITE_THEME_STORAGE_KEY) return;
   const theme = parseFrameworkSiteTheme(event.newValue);

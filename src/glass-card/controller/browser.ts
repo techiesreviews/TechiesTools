@@ -1,9 +1,11 @@
+import { reportSettingsSave, saveSettings } from "../../shared/settings-storage.ts";
 import { mergeChangedFields } from "../../shared/changed-fields.ts";
 import { compileGlassCard, type GlassCardCompilation } from "../compiler.ts";
 import { packageGlassCardArtifacts } from "../package-artifacts.ts";
 import { defaultGlassCardSettings, sanitizeGlassCardSettings, type GlassCardSettings } from "../model.ts";
 import {
   GLASS_CARD_STORAGE_KEY,
+  glassCardStore,
   parseStoredGlassCardSettings,
   serializeGlassCardSettings,
 } from "../preferences.ts";
@@ -123,12 +125,12 @@ const flushRender = () => {
 
 const persist = () => {
   try {
-    const latest = parseStoredGlassCardSettings(localStorage.getItem(GLASS_CARD_STORAGE_KEY));
+    const expected = localStorage.getItem(GLASS_CARD_STORAGE_KEY);
+    const latest = parseStoredGlassCardSettings(expected);
     const merged = mergeChangedFields(latest, previous, state);
-    localStorage.setItem(GLASS_CARD_STORAGE_KEY, serializeGlassCardSettings(merged));
-    previous = state = merged;
+    if (saveSettings({ ...glassCardStore, expected }, serializeGlassCardSettings(merged))) previous = state = merged;
   } catch {
-    // Storage may be unavailable in privacy modes; the current session still works.
+    reportSettingsSave(GLASS_CARD_STORAGE_KEY, false);
   }
 };
 
@@ -214,12 +216,7 @@ document.querySelector<HTMLButtonElement>("[data-glass-reset]")?.addEventListene
     delete field.dataset.settingsColorSelectedVariable;
   });
   render();
-  try {
-    localStorage.removeItem(GLASS_CARD_STORAGE_KEY);
-    previous = state;
-  } catch {
-    // Storage may be unavailable.
-  }
+  if (saveSettings(glassCardStore, null)) previous = state;
 });
 
 settingsRoot?.addEventListener("settings-segmented:change", (event) => {

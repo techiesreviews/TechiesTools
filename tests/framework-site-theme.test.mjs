@@ -70,7 +70,7 @@ test("every Main-menu route loads and persists the compiled Framework site theme
   assert.match(frameworkController, /frameworkSiteTheme\(compilation\.resolved\.primitives/);
   assert.match(frameworkController, /framework-site-theme:update/);
   assert.match(themeController, /localStorage\.getItem\(FRAMEWORK_SITE_THEME_STORAGE_KEY\)/);
-  assert.match(themeController, /localStorage\.setItem\(FRAMEWORK_SITE_THEME_STORAGE_KEY/);
+  assert.match(themeController, /saveSettings\(themeStore, JSON\.stringify\(theme\)\)/);
   assert.match(themeController, /root\.style\.setProperty\(name, value\)/);
   assert.match(themeController, /data-framework-site-fonts/);
   assert.match(bootstrap, /<script is:inline define:vars=\{\{ storageKey \}\}>/);
@@ -94,4 +94,33 @@ test("Reset stays in a protected sticky recovery header and clears the live them
   assert.match(settingsBar, /\[data-settings-recovery\][\s\S]*background:white; color:oklch\(20% 0\.02 260\); font:700 12px\/1 system-ui/);
   assert.match(settingsBar, /\[data-settings-recovery\]:focus-visible/);
   assert.match(settingsBar, /inline-size:max\(100%,48px\); block-size:max\(100%,48px\)/);
+});
+
+test("site theme updates keep unreadable text and never clear another tab's save", async t => {
+  const key = FRAMEWORK_SITE_THEME_STORAGE_KEY;
+  const values = new Map([[key, " { bad\n"]]);
+  const globals = {
+    localStorage: {
+      getItem: name => values.get(name) ?? null,
+      setItem: (name, value) => values.set(name, value),
+      removeItem: name => values.delete(name),
+    },
+    document: { documentElement: { dataset: {}, style: { setProperty() {}, removeProperty() {} } }, querySelector: () => null },
+    window: new EventTarget(),
+  };
+  for (const [name, value] of Object.entries(globals)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { value, configurable: true });
+    t.after(() => original ? Object.defineProperty(globalThis, name, original) : delete globalThis[name]);
+  }
+  await import("../src/framework/site-theme/browser.ts");
+  const detail = { version: 1, contentHash: "sample", variables: {} };
+  window.dispatchEvent(new CustomEvent("framework-site-theme:update", { detail }));
+  assert.equal(values.get(key + ":backup"), " { bad\n");
+  window.dispatchEvent(Object.assign(new Event("storage"), { key, newValue: null }));
+  assert.deepEqual(JSON.parse(values.get(key)), detail);
+  values.set(key, '{"version":99}');
+  window.dispatchEvent(new Event("framework-site-theme:reset"));
+  assert.equal(values.get(key + ":backup"), '{"version":99}');
+  assert.equal(values.has(key), false);
 });

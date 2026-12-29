@@ -1,9 +1,10 @@
+import { reportSettingsSave, saveSettings } from "../../shared/settings-storage.ts";
 import "../../shared/css-tree-eager.ts";
 import { mergeChangedFields } from "../../shared/changed-fields.ts";
 import {
   compilePattern,
   defaultPatternState,
-  parseStoredPatternState,
+  readPatternState,
   patternStorageKey,
   selectedPatternOption,
   serializePatternState,
@@ -40,6 +41,8 @@ const exportPreviewName = root?.querySelector<HTMLElement>("[data-pattern-export
 
 let state = definition ? defaultPatternState(definition) : { source: "", nestedSource: "", supportSource: "", htmlSource: "", attributes: {}, exportName: "pattern" };
 let saved = state;
+let savedSource: string | null | undefined;
+let readable = true;
 let activeArtifact: "css" | "html" = "css";
 let selectedPath: number[] | null = null;
 let htmlProjection: SourceRange | null = null;
@@ -185,12 +188,9 @@ const applyState = (nextState: Parameters<typeof compilePattern>[1], options: { 
   syncControls();
   if (status && !restoredSelection) status.textContent = "Preview, settings, HTML, and CSS are synchronized.";
   if (options.persist !== false) {
-    try {
-      localStorage.setItem(patternStorageKey(definition), serializePatternState(definition, state));
-      saved = state;
-    } catch {
-      // Authoring remains available when storage is blocked.
-    }
+    const key = patternStorageKey(definition);
+    if (savedSource === undefined) reportSettingsSave(key, false);
+    else if (saveSettings({ key, expected: savedSource, readable: () => readable }, serializePatternState(definition, state))) saved = state;
   }
 };
 
@@ -198,8 +198,10 @@ const latestState = () => {
   if (!definition) return state;
   let latest;
   try {
-    latest = parseStoredPatternState(definition, localStorage.getItem(patternStorageKey(definition)));
+    savedSource = localStorage.getItem(patternStorageKey(definition));
+    ({ state: latest, readable } = readPatternState(definition, savedSource));
   } catch {
+    savedSource = undefined;
     return state;
   }
   // Carry unsaved edits over the latest saved fields. Attribute controls can change independently.
@@ -275,12 +277,10 @@ if (root && definition && editor && htmlSource && liveCss) {
 
   reset?.addEventListener("click", () => {
     applyState(defaultPatternState(definition), { persist: false });
-    try {
-      localStorage.removeItem(patternStorageKey(definition));
-      saved = state;
-    } catch {
-      // Reset still applies in memory when storage is unavailable.
-    }
+    if (saveSettings({
+      key: patternStorageKey(definition),
+      readable: source => readPatternState(definition, source).readable,
+    }, null)) saved = state;
   });
 
   const closeAdvanced = () => {

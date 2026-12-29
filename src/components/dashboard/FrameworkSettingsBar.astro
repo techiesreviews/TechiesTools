@@ -157,12 +157,9 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
 </SettingsBar>
 
 <script>
-  import { colorKey, mergeState, newColorId, updatedSettings, type FrameworkState } from "../../framework/preferences/ui.ts";
+  import { mergeState, newColorId, parseSettings, persistSettings, restoredColors, uiStore, type FrameworkState } from "../../framework/preferences/ui.ts";
   import { googleFontPreviewStylesheetUrl, type GoogleFontPreviewRequest } from "../../framework/fonts/preview.ts";
-  import {
-    FRAMEWORK_LEGACY_STORAGE_KEY,
-    FRAMEWORK_UI_DIFF_STORAGE_KEY,
-  } from "../../framework/colors/palette-preferences.ts";
+  import { reportSettingsSave, saveSettings } from "../../shared/settings-storage.ts";
   import {
     buildSemanticColorOptions,
     refreshSemanticColorRoles,
@@ -191,8 +188,6 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
   type GeneratedColor = SemanticPaletteColor;
   type SemanticMapping = { role:string; reference:string; value:string; label:string; variable:string };
   const colorRows = () => [...(root?.querySelectorAll<HTMLElement>("[data-color-row]") ?? [])];
-  const LEGACY_STORAGE_KEY = FRAMEWORK_LEGACY_STORAGE_KEY;
-  const UI_DIFF_KEY = FRAMEWORK_UI_DIFF_STORAGE_KEY;
   type ElementUiState = { selectedElement:string|null; treatmentRule:string|null };
   let elementUiState: ElementUiState = { selectedElement:null, treatmentRule:null };
   let publishBaseline = false;
@@ -342,18 +337,15 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
     const firstRow = colorRows()[0];
     colorRows().slice(1).forEach((row) => row.remove());
     colorCount = 1;
-    const colors = (state.colors?.length ? state.colors : [{ name:"Primary", hex:"#2563EB" }]).map((color, index) => ({
-      ...color,
-      name: index === 0 && color.name.trim().toLowerCase() === "primary color" ? "Primary" : color.name,
-    }));
-    if (firstRow) firstRow.dataset.colorId = colorKey(colors[0], 0);
+    const colors = restoredColors(state.colors);
+    if (firstRow) firstRow.dataset.colorId = colors[0].id;
     const firstName = firstRow?.querySelector<HTMLInputElement>("[data-color-name]");
     const firstHex = firstRow?.querySelector<HTMLInputElement>("[data-color-hex]");
     const firstPicker = firstRow?.querySelector<HTMLInputElement>("[data-color-picker]");
     if (firstName) firstName.value = colors[0].name;
     if (firstHex) firstHex.value = normalizeHex(colors[0].hex);
     if (firstPicker) firstPicker.value = normalizeHex(colors[0].hex);
-    colors.slice(1).forEach((color, i) => appendColorRow(color.name, color.hex, colorKey(color, i + 1)));
+    colors.slice(1).forEach(color => appendColorRow(color.name, color.hex, color.id));
     root.querySelectorAll<HTMLSelectElement>("[data-semantic-role]").forEach((select) => {
       select.dataset.pendingValue = state.semantics?.[select.dataset.semanticRole ?? "primary"] ?? "";
     });
@@ -380,17 +372,8 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
   };
   const persistState = (section?: "openAccordion" | "elements") => {
     try {
-      const current = collectState();
-      const next = section ? { ...previousState, [section]: current[section] } : current;
-      const source = localStorage.getItem(UI_DIFF_KEY);
-      let saved;
-      try { saved = JSON.parse(source ?? "null"); } catch { /* Replace malformed settings. */ }
-      const diff = updatedSettings(defaultState, previousState, next, saved ?? { version: 1 });
-      if (Object.keys(diff).length > 1) localStorage.setItem(UI_DIFF_KEY, JSON.stringify(diff));
-      else localStorage.removeItem(UI_DIFF_KEY);
-      previousState = next;
-      localStorage.removeItem(LEGACY_STORAGE_KEY);
-    } catch { /* Storage may be unavailable. */ }
+      previousState = persistSettings(localStorage, defaultState, previousState, collectState(), section);
+    } catch { reportSettingsSave(uiStore.key, false); }
   };
   const openInitialColors = () => {
     root?.querySelectorAll<HTMLElement>("[data-framework-accordion]").forEach((section) => {
@@ -639,7 +622,7 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
   };
   publishColors();
   const defaultState = collectState();
-  let previousState = defaultState;
+  let previousState: FrameworkState = defaultState;
   window.addEventListener("framework-elements:state-change", (event) => {
     const detail = (event as CustomEvent<ElementUiState>).detail;
     if (!detail || (detail.selectedElement !== null && typeof detail.selectedElement !== "string") || (detail.treatmentRule !== null && typeof detail.treatmentRule !== "string")) return;
@@ -649,16 +632,19 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
   let restoredState = false;
   let migratedLegacyState = false;
   try {
-    const savedDiff = localStorage.getItem(UI_DIFF_KEY);
-    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (savedDiff) { applyState(mergeState(defaultState, JSON.parse(savedDiff))); restoredState = true; }
-    else if (legacy) { applyState(JSON.parse(legacy)); restoredState = true; migratedLegacyState = true; }
+    const source = localStorage.getItem(uiStore.key);
+    const saved = parseSettings(source ?? localStorage.getItem(uiStore.legacyKey));
+    if (saved) {
+      applyState(mergeState(defaultState, saved));
+      restoredState = true;
+      migratedLegacyState = source === null;
+    }
   } catch { /* Invalid or unavailable storage falls back to defaults. */ }
   // Compare future edits with the roles actually selected after restoring the palette.
   if (restoredState) publishColors();
   else openInitialColors();
+  previousState = collectState();
   if (migratedLegacyState) persistState();
-  else previousState = collectState();
   window.addEventListener("framework-primitives:request-baseline", () => {
     const current = collectState();
     applyState(defaultState);
@@ -752,7 +738,7 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
     persistState();
   });
   root?.querySelector("[data-framework-reset]")?.addEventListener("click", () => {
-    try { localStorage.removeItem(LEGACY_STORAGE_KEY); localStorage.removeItem(UI_DIFF_KEY); } catch { /* Ignore unavailable storage. */ }
+    saveSettings(uiStore, null);
     window.dispatchEvent(new CustomEvent("framework-site-theme:reset"));
     window.dispatchEvent(new CustomEvent("framework-elements:reset-framework"));
     applyState(defaultState);
