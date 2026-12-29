@@ -166,3 +166,25 @@ test("restoring legacy rows and opening a panel keeps a different tab's palette 
     assert.equal(values.get(key + ":backup"), raw);
   }
 });
+
+test("a save interrupted by another tab leaves its new settings and backup alone", async () => {
+  const { persistSettings, uiStore } = await import("../src/framework/preferences/ui.ts");
+  const key = uiStore.key;
+  const backup = key + ":backup";
+  const values = new Map([[key, "bad"]]);
+  const storage = {
+    getItem(name) {
+      if (name === backup && !values.has(backup)) {
+        values.set(backup, "newer original");
+        values.set(key, JSON.stringify(saved));
+      }
+      return values.get(name) ?? null;
+    },
+    setItem: (name, value) => values.set(name, value),
+    removeItem: name => values.delete(name),
+  };
+  const result = persistSettings(storage, defaults, defaults, { ...defaults, openAccordion: "type" });
+  assert.equal(result, defaults);
+  assert.equal(values.get(key), JSON.stringify(saved));
+  assert.equal(values.get(backup), "newer original");
+});

@@ -41,14 +41,20 @@ export function saveSettings(store: SettingsStore, value: string | null) {
       const backup = name + ":backup";
       originals.set(name, source);
       updates.dispatchEvent(new Event("change"));
-      if (storage.getItem(backup) !== source) storage.setItem(backup, source);
+      if (storage.getItem(backup) !== source) {
+        if (storage.getItem(name) !== source) return reportSettingsSave(key, false);
+        storage.setItem(backup, source);
+      }
       if (storage.getItem(backup) !== source) return reportSettingsSave(key, false);
     }
     // Never replace a newer save made while we were keeping the original.
     if (keys.some((name, i) => storage.getItem(name) !== current[i])) return reportSettingsSave(key, false);
     if (value === null) storage.removeItem(key);
     else storage.setItem(key, value);
-    if (legacyKey) storage.removeItem(legacyKey);
+    if (legacyKey) {
+      if (storage.getItem(legacyKey) !== current[1]) return reportSettingsSave(key, false);
+      storage.removeItem(legacyKey);
+    }
     return reportSettingsSave(key, true);
   } catch {
     return reportSettingsSave(key, false);
