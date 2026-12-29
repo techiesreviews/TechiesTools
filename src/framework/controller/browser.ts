@@ -11,7 +11,7 @@ import { packageArtifacts, resolvedColorSwatch, type FrameworkCompilation, type 
 import type { AccessibilityRepair } from "../accessibility/index.ts";
 import { starterPrimitiveDefaults, starterTokenRegistry } from "../starter/index.ts";
 import { frameworkSiteTheme } from "../site-theme/index.ts";
-import { hasSavedElementEdits } from "../preferences/index.ts";
+import { frameworkResetStores, hasSavedElementEdits } from "../preferences/index.ts";
 import { isCssTreeLoaded, loadCssTree } from "../../shared/css-tree.ts";
 
 type PrimitiveUpdate = Partial<PrimitiveSnapshot> & { baseline?: boolean; deferCompilation?: boolean };
@@ -160,10 +160,13 @@ window.addEventListener("framework-elements:reset-group", afterStart((event) => 
     publish(controller.resetGroup(groupId), "reset");
   }
 }, true));
-window.addEventListener("framework-elements:reset-framework", afterStart(() => {
+window.addEventListener("framework:reset-stores", event => {
+  (event as CustomEvent).detail.push(...frameworkResetStores(catalog));
+});
+window.addEventListener("framework-elements:reset-framework", afterStart((event) => {
   primitiveUpdates.flush();
   droppedEdits.clear();
-  publish(controller.resetFramework(), "reset");
+  publish(controller.resetFramework((event as CustomEvent).detail?.cleared), "reset");
 }, true));
 window.addEventListener("framework-elements:request-state", afterStart((event) => {
   primitiveUpdates.flush();

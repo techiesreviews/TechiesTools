@@ -1,3 +1,4 @@
+import { requestSettingsReset } from "../../shared/settings-reset.ts";
 import { reportSettingsSave, saveSettings } from "../../shared/settings-storage.ts";
 import { mergeChangedFields } from "../../shared/changed-fields.ts";
 import { compileGlassCard, type GlassCardCompilation } from "../compiler.ts";
@@ -210,13 +211,16 @@ handle?.addEventListener("keydown", (event) => {
   render();
 });
 
-document.querySelector<HTMLButtonElement>("[data-glass-reset]")?.addEventListener("click", () => {
-  state = { ...defaultGlassCardSettings };
-  settingsRoot?.querySelectorAll<HTMLElement>("[data-settings-color-field]").forEach((field) => {
-    delete field.dataset.settingsColorSelectedVariable;
+const reset = document.querySelector<HTMLButtonElement>("[data-glass-reset]");
+reset?.addEventListener("click", () => {
+  requestSettingsReset(reset, [glassCardStore], cleared => {
+    state = { ...defaultGlassCardSettings };
+    settingsRoot?.querySelectorAll<HTMLElement>("[data-settings-color-field]").forEach((field) => {
+      delete field.dataset.settingsColorSelectedVariable;
+    });
+    render();
+    if (cleared || saveSettings(glassCardStore, null)) previous = state;
   });
-  render();
-  if (saveSettings(glassCardStore, null)) previous = state;
 });
 
 settingsRoot?.addEventListener("settings-segmented:change", (event) => {
