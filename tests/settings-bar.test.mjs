@@ -457,8 +457,12 @@ test("Export implements selected Variant A as a read-only consumer of four compi
   assert.match(browser, /framework-export:package-failed/);
   assert.match(browser, /framework-accessibility:failed/);
   assert.match(source, /framework-export:package-failed/);
-  const failed = source.split('window.addEventListener("framework-accessibility:failed"')[1]?.split("\n  });")[0];
-  assert.match(failed, /if \(improvementsDialog\?\.open\) renderImprovements\(\)/);
+  const failed = source.match(/window\.addEventListener\("framework-accessibility:failed",\s*\(\) => \{([\s\S]*?)\n\s*\}\);/)?.[1];
+  assert.ok(failed, "the export dialog handles a failed repair");
+  assert.match(failed, /renderImprovements\(\)[\s\S]*\.focus\(\)/);
+  assert.match(failed, /data-contrast-feedback/);
+  assert.match(source, /<dialog[^>]+data-contrast-dialog>[\s\S]*?role="status" data-contrast-feedback/);
+  assert.match(source, /id="framework-contrast-title" tabindex="-1"/);
   assert.match(source, /data-contrast-dialog/);
   assert.match(source, /data-contrast-element/);
   assert.match(source, /data-contrast-measurement/);
