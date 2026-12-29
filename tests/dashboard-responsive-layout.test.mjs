@@ -97,3 +97,9 @@ test("preview page roots include padding inside their available width", () => {
   assert.equal(finalDeclarations(designSystemCss, ".framework-prototype__page")["box-sizing"], "border-box");
   assert.equal(finalDeclarations(elementsCss, ".element-reference")["box-sizing"], "border-box");
 });
+
+test("contrast repair feedback stays dark on the dialog's white surface", () => {
+  const css = astroStyles(read("src", "components", "dashboard", "FrameworkExportDialog.astro"));
+  assert.equal(finalDeclarations(css, ".framework-export__improvements-surface").background, "#fff");
+  assert.equal(finalDeclarations(css, "[data-contrast-feedback]").color, "#172033");
+});
