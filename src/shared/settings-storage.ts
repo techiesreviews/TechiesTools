@@ -24,6 +24,11 @@ export function reportSettingsSave(key: string, saved: boolean) {
   return saved;
 }
 
+export function keepOriginal(name: string, source: string) {
+  originals.set(name, source);
+  updates.dispatchEvent(new Event("change"));
+}
+
 // Check the text at save time. Another tab may already have replaced what we loaded.
 export function saveSettings(store: SettingsStore, value: string | null) {
   const { key, legacyKey, readable } = store;
@@ -39,8 +44,7 @@ export function saveSettings(store: SettingsStore, value: string | null) {
       try { valid = readable(source); } catch { valid = false; }
       if (valid) continue;
       const backup = name + ":backup";
-      originals.set(name, source);
-      updates.dispatchEvent(new Event("change"));
+      keepOriginal(name, source);
       if (storage.getItem(backup) !== source) {
         if (storage.getItem(name) !== source) return reportSettingsSave(key, false);
         storage.setItem(backup, source);

@@ -83,3 +83,32 @@ test("a full second backup leaves both Framework originals and the previous back
   assert.deepEqual(await (await fetch(download.href)).json(), { [key]: "bad", [legacyKey]: "old" });
   click(cancel);
 });
+
+test("if storage also refuses to restore an earlier removal, the original stays downloadable", async t => {
+  const { resetDialog } = await import("./check-reset.mjs");
+  const { requestSettingsReset } = await import("../src/shared/settings-reset.ts");
+  const { watchSettingsStorage } = await import("../src/shared/settings-storage.ts");
+  const { uiStore } = await import("../src/framework/preferences/ui.ts");
+  const { key, legacyKey } = uiStore;
+  const values = new Map([[key, "first original"], [legacyKey, "second original"]]);
+  const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const storage = {
+    getItem: name => values.get(name) ?? null,
+    setItem() { throw new DOMException("Full", "QuotaExceededError"); },
+    removeItem(name) {
+      if (name === legacyKey) throw new Error("Removal blocked");
+      values.delete(name);
+    },
+  };
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: storage });
+  t.after(() => original ? Object.defineProperty(globalThis, "localStorage", original) : delete globalThis.localStorage);
+  const reset = new EventTarget();
+  const { click, confirm, failed } = resetDialog(reset);
+  let downloads;
+  watchSettingsStorage(originals => { downloads = originals; });
+  requestSettingsReset(reset, [uiStore], assert.fail);
+  click(confirm);
+  assert.equal(failed(), true);
+  assert.equal(values.get(legacyKey), "second original");
+  assert.equal(downloads.get(key), "first original");
+});
