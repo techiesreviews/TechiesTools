@@ -65,9 +65,12 @@ window.addEventListener("framework-site-theme:update", (event) => {
   saveSettings(themeStore, JSON.stringify(theme));
 });
 
-window.addEventListener("framework-site-theme:reset", () => {
+window.addEventListener("framework:reset-stores", event => {
+  (event as CustomEvent).detail.push(themeStore);
+});
+window.addEventListener("framework-site-theme:reset", event => {
   resetTheme();
-  saveSettings(themeStore, null);
+  if (!(event as CustomEvent).detail?.cleared) saveSettings(themeStore, null);
 });
 window.addEventListener("storage", (event) => {
   if (event.key !== FRAMEWORK_SITE_THEME_STORAGE_KEY) return;

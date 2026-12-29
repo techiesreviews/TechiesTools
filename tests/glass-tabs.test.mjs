@@ -77,3 +77,9 @@ test("Glass card keeps the original and another tab's changes when a backup is n
   assert.equal(values.get(key + ":backup"), '{"version":99}');
   assert.equal(values.has(key), false);
 });
+
+test("Glass Card asks before giving up an unreadable card when storage is full", async t => {
+  const { checkReset } = await import("./check-reset.mjs");
+  const { tab } = glassTabs(t);
+  await checkReset((await tab("full")).reset, key, localStorage);
+});

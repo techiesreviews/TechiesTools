@@ -159,7 +159,8 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
 <script>
   import { mergeState, newColorId, parseSettings, persistSettings, restoredColors, uiStore, type FrameworkState } from "../../framework/preferences/ui.ts";
   import { googleFontPreviewStylesheetUrl, type GoogleFontPreviewRequest } from "../../framework/fonts/preview.ts";
-  import { reportSettingsSave, saveSettings } from "../../shared/settings-storage.ts";
+  import { requestSettingsReset } from "../../shared/settings-reset.ts";
+  import { reportSettingsSave, saveSettings, type SettingsStore } from "../../shared/settings-storage.ts";
   import {
     buildSemanticColorOptions,
     refreshSemanticColorRoles,
@@ -741,14 +742,19 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
     publishColors();
     persistState();
   });
-  root?.querySelector("[data-framework-reset]")?.addEventListener("click", () => {
-    const saved = saveSettings(uiStore, null);
-    window.dispatchEvent(new CustomEvent("framework-site-theme:reset"));
-    window.dispatchEvent(new CustomEvent("framework-elements:reset-framework"));
-    applyState(defaultState);
-    publishAll();
-    resetPending = !saved;
-    if (saved) previousState = collectState();
+  const reset = root?.querySelector<HTMLButtonElement>("[data-framework-reset]");
+  reset?.addEventListener("click", () => {
+    const stores: SettingsStore[] = [uiStore];
+    window.dispatchEvent(new CustomEvent("framework:reset-stores", { detail: stores }));
+    requestSettingsReset(reset, stores, cleared => {
+      const saved = cleared || saveSettings(uiStore, null);
+      window.dispatchEvent(new CustomEvent("framework-site-theme:reset", { detail: { cleared } }));
+      window.dispatchEvent(new CustomEvent("framework-elements:reset-framework", { detail: { cleared } }));
+      applyState(defaultState);
+      publishAll();
+      resetPending = !saved;
+      if (saved) previousState = collectState();
+    });
   });
   loadGoogleFonts();
   window.setTimeout(publishAll, 0);

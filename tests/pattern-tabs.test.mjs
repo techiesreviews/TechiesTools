@@ -35,7 +35,7 @@ function patternTabs(t, patternId = "button") {
     root.dataset = { patternId };
     root.querySelectorAll = () => [];
     const fields = {
-      "css-source": css, "html-source": html, "live-css": field(), "export-name": name,
+      reset: field(), "css-source": css, "html-source": html, "live-css": field(), "export-name": name,
       "advanced-open": open, "advanced-drawer": { hidden: true }, specimen,
     };
     root.querySelector = selector => fields[selector.slice("[data-pattern-".length, -1)];
@@ -49,7 +49,7 @@ function patternTabs(t, patternId = "button") {
       choose(control, value) {
         root.dispatchEvent(new CustomEvent("settings-segmented:change", { detail: { name: "pattern-control-" + control, value } }));
       },
-      css,
+      css, reset: fields.reset,
     };
   }
   return { tab, read, storage, selected: control => selectedPatternOption(definition, read(), control) };
@@ -137,3 +137,9 @@ for (const id of ["button", "listing-card", "stacked-scroll-panel"]) {
     }
   });
 }
+
+test("Pattern asks before giving up an unreadable pattern when storage is full", async t => {
+  const { checkReset } = await import("./check-reset.mjs");
+  const { tab, storage } = patternTabs(t);
+  await checkReset((await tab()).reset, patternStorageKey(getPatternDefinition("button")), storage);
+});

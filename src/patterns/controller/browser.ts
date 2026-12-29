@@ -1,4 +1,5 @@
 import "../../shared/css-tree-eager.ts";
+import { requestSettingsReset } from "../../shared/settings-reset.ts";
 import { reportSettingsSave, saveSettings } from "../../shared/settings-storage.ts";
 import { mergeChangedFields } from "../../shared/changed-fields.ts";
 import {
@@ -276,11 +277,14 @@ if (root && definition && editor && htmlSource && liveCss) {
   });
 
   reset?.addEventListener("click", () => {
-    applyState(defaultPatternState(definition), { persist: false });
-    if (saveSettings({
+    const store = {
       key: patternStorageKey(definition),
-      readable: source => readPatternState(definition, source).readable,
-    }, null)) saved = state;
+      readable: (source: string) => readPatternState(definition, source).readable,
+    };
+    requestSettingsReset(reset, [store], cleared => {
+      applyState(defaultPatternState(definition), { persist: false });
+      if (cleared || saveSettings(store, null)) saved = state;
+    });
   });
 
   const closeAdvanced = () => {

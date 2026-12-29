@@ -73,12 +73,30 @@ export const loadRuleDrafts = (store?: Partial<PreferenceStore>): RuleDraftStore
   } catch { return emptyDrafts(); }
 };
 
+const draftStore = (catalog: ElementCatalog) => ({
+  key: RULE_DRAFT_KEY, legacyKey: LEGACY_RULE_DRAFT_KEY,
+  readable: (source: string) => parseDrafts(source, catalog).readable,
+});
+const elementStore = (catalog: ElementCatalog, tokenRegistry?: TokenRegistry) => ({
+  key: ELEMENT_KEY, legacyKey: LEGACY_ELEMENT_KEY,
+  readable: (source: string) => {
+    const raw = JSON.parse(source);
+    return raw !== null && !migrateStoredOverrides(raw, definitionsFor(catalog), tokenRegistry).diagnostics.length;
+  },
+});
+const primitiveStore = {
+  key: PRIMITIVE_KEY,
+  readable: (source: string) => parsePrimitiveOverrides(JSON.parse(source)).success,
+};
+export const frameworkResetStores = (catalog: ElementCatalog) => [
+  elementStore(catalog), primitiveStore, draftStore(catalog),
+];
+
 const writeRuleDrafts = (drafts: RuleDraftStore, store?: Partial<PreferenceStore>) => {
   const resolved = resolve(store);
   if (!resolved) return false;
   return saveSettings({
-    storage: resolved.storage, key: RULE_DRAFT_KEY, legacyKey: LEGACY_RULE_DRAFT_KEY,
-    readable: source => parseDrafts(source, resolved.catalog).readable,
+    storage: resolved.storage, ...draftStore(resolved.catalog),
   }, Object.keys(drafts.entries).length ? JSON.stringify(drafts) : null);
 };
 
@@ -113,11 +131,7 @@ const writeElements = (value: ElementOverrideStore, store?: Partial<PreferenceSt
   const resolved = resolve(store);
   if (!resolved) return { ok: false as const, diagnostics: [] as readonly Diagnostic[] };
   const ok = saveSettings({
-    storage: resolved.storage, key: ELEMENT_KEY, legacyKey: LEGACY_ELEMENT_KEY,
-    readable: source => {
-      const raw = JSON.parse(source);
-      return raw !== null && !migrateStoredOverrides(raw, definitionsFor(resolved.catalog), resolved.tokenRegistry).diagnostics.length;
-    },
+    storage: resolved.storage, ...elementStore(resolved.catalog, resolved.tokenRegistry),
   }, Object.keys(value.entries).length ? JSON.stringify(value) : null);
   return ok ? { ok: true as const, diagnostics: [] as readonly Diagnostic[] }
     : { ok: false as const, diagnostics: [{ code: "preferences.write", message: "Element preferences could not be saved.", repair: "Allow local storage or retry in a writable browser context.", channels: ["preview", "elements", "context"] }] as readonly Diagnostic[] };
@@ -150,8 +164,7 @@ export const savePrimitiveDiffs = (diffs: Record<string, string>, store?: Partia
   const parsed = parsePrimitiveOverrides({ schemaVersion: 1, values: diffs });
   if (!resolved || !parsed.success) return { ok: false as const, diagnostics: parsed.success ? [] : parsed.diagnostics };
   const ok = saveSettings({
-    storage: resolved.storage, key: PRIMITIVE_KEY,
-    readable: source => parsePrimitiveOverrides(JSON.parse(source)).success,
+    storage: resolved.storage, ...primitiveStore,
   }, Object.keys(diffs).length ? JSON.stringify(parsed.data) : null);
   return { ok, diagnostics: [] as readonly Diagnostic[] };
 };

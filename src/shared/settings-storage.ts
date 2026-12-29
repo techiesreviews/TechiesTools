@@ -1,5 +1,5 @@
 export type SettingsStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-type SettingsStore = {
+export type SettingsStore = {
   key: string;
   legacyKey?: string;
   readable: (source: string) => boolean;

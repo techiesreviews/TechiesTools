@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { runClient } from "./astro-client.mjs";
+
+test("Framework asks before giving up unreadable settings when storage is full", async t => {
+  const { checkReset } = await import("./check-reset.mjs");
+  const { uiStore } = await import("../src/framework/preferences/ui.ts");
+  const values = new Map();
+  const storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key),
+  };
+  const reset = new EventTarget();
+  const bar = Object.assign(new EventTarget(), {
+    querySelector: selector => selector === "[data-framework-reset]" ? reset : null,
+    querySelectorAll: () => [],
+  });
+  const fetchBlob = fetch;
+  await runClient(t, "dashboard/FrameworkSettingsBar", {
+    localStorage: storage, HTMLInputElement: class {}, HTMLElement: class {},
+    document: { querySelector: () => ({ closest: () => bar }) },
+    window: Object.assign(new EventTarget(), { setTimeout() {} }),
+    fetch: url => String(url).startsWith("blob:") ? fetchBlob(url) : Promise.resolve({ ok: false }),
+  });
+  await checkReset(reset, uiStore.key, storage);
+});
+
+test("Framework Reset checks drafts, element edits and primitive values before removing any settings", async () => {
+  const { frameworkResetStores } = await import("../src/framework/preferences/index.ts");
+  const stores = frameworkResetStores({ elements: [] });
+  assert.deepEqual(stores.flatMap(store => [store.key, store.legacyKey].filter(Boolean)).sort(), [
+    "element-diffs:v1", "element-diffs:v2", "primitive-diffs:v1", "rule-drafts:v1", "rule-drafts:v2",
+  ].map(name => "techies-tools:framework:" + name));
+  for (const store of stores) assert.equal(store.readable('{"schemaVersion":99}'), false);
+});
+
+test("a full second backup leaves both Framework originals and the previous backup intact", async t => {
+  const { resetDialog } = await import("./check-reset.mjs");
+  const { requestSettingsReset } = await import("../src/shared/settings-reset.ts");
+  const { uiStore } = await import("../src/framework/preferences/ui.ts");
+  const { key, legacyKey } = uiStore;
+  const values = new Map([[key, "bad"], [legacyKey, "old"], [key + ":backup", "earlier"]]);
+  const before = new Map(values);
+  const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const storage = {
+    getItem: name => values.get(name) ?? null,
+    setItem(name, text) {
+      if (name === legacyKey + ":backup") throw new DOMException("Full", "QuotaExceededError");
+      values.set(name, text);
+    },
+    removeItem: name => values.delete(name),
+  };
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: storage });
+  t.after(() => original ? Object.defineProperty(globalThis, "localStorage", original) : delete globalThis.localStorage);
+  const reset = new EventTarget();
+  const { click, cancel, confirm, download, failed } = resetDialog(reset);
+  const apply = t.mock.fn();
+  const start = () => requestSettingsReset(reset, [uiStore], apply);
+  start();
+  assert.deepEqual(values, before);
+  assert.deepEqual(await (await fetch(download.href)).json(), { [key]: "bad", [legacyKey]: "old" });
+  click(cancel);
+  assert.deepEqual(values, before);
+  start();
+  storage.removeItem = name => {
+    if (name === legacyKey) throw new Error("Removal blocked");
+    values.delete(name);
+  };
+  click(confirm);
+  assert.deepEqual(values, before);
+  assert.equal(failed(), true);
+  assert.equal(apply.mock.callCount(), 0);
+});

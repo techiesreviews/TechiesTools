@@ -27,7 +27,7 @@ export type FrameworkController = {
   ruleDeclarationSource(elementId: string, ruleId: string): ParseResult<string>;
   resetElement(elementId: string): FrameworkCompilation;
   resetGroup(groupId: string): FrameworkCompilation;
-  resetFramework(): FrameworkCompilation;
+  resetFramework(storageCleared?: boolean): FrameworkCompilation;
   updatePrimitives(snapshot: PrimitiveSnapshot, baseline?: PrimitiveSnapshot): FrameworkCompilation;
   validateForExport(): FrameworkCompilation;
   acceptAccessibilityRepair(repair: AccessibilityRepair): FrameworkCompilation;
@@ -285,8 +285,8 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
       resetIntentGroup(groupId, input.catalog, configuredStore());
       return refresh((id) => input.catalog.get(id)?.group === groupId);
     },
-    resetFramework: () => {
-      if (removeFrameworkDiffs(configuredStore()).ok) {
+    resetFramework: (storageCleared = false) => {
+      if (storageCleared || removeFrameworkDiffs(configuredStore()).ok) {
         primitiveDiffs = {};
         if (baselineSnapshot) input = { ...input, primitiveSnapshot: baselineSnapshot };
       }
