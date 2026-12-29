@@ -654,7 +654,9 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
     if (savedDiff) { applyState(mergeState(defaultState, JSON.parse(savedDiff))); restoredState = true; }
     else if (legacy) { applyState(JSON.parse(legacy)); restoredState = true; migratedLegacyState = true; }
   } catch { /* Invalid or unavailable storage falls back to defaults. */ }
-  if (!restoredState) openInitialColors();
+  // Compare future edits with the roles actually selected after restoring the palette.
+  if (restoredState) publishColors();
+  else openInitialColors();
   if (migratedLegacyState) persistState();
   else previousState = collectState();
   window.addEventListener("framework-primitives:request-baseline", () => {
