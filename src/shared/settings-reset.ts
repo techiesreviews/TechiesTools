@@ -1,4 +1,4 @@
-import { reportSettingsSave, type SettingsStore } from "./settings-storage.ts";
+import { keepOriginal, reportSettingsSave, type SettingsStore } from "./settings-storage.ts";
 
 type Snapshot = Map<string, string | null>;
 
@@ -29,11 +29,23 @@ const unchanged = (values: Snapshot) =>
 
 // Web Storage has no transactions. Undo only writes that still contain our value.
 function restore(before: Snapshot, written: Snapshot) {
+  let incomplete = false;
   for (const [key, text] of before) {
-    if (localStorage.getItem(key) !== written.get(key)) continue;
-    if (text === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, text);
+    try {
+      if (localStorage.getItem(key) !== written.get(key)) {
+        if (text !== null) keepOriginal(key, text);
+        continue;
+      }
+      if (text === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, text);
+      if (localStorage.getItem(key) !== text) throw new Error("Restore refused");
+    } catch {
+      // Keep the text available even if the browser now refuses every write.
+      if (text !== null) keepOriginal(key, text);
+      incomplete = true;
+    }
   }
+  if (incomplete) throw new Error("Could not restore all settings");
 }
 
 function keepCopies({ copies, backups }: ReturnType<typeof readReset>) {
