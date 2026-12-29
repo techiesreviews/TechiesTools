@@ -34,6 +34,7 @@ export async function checkReset(reset, key, storage) {
     click(reset);
     assert.equal(dialog.open, true);
     assert.equal(focus(), cancel);
+    assert.equal(message.ariaLive, null);
     assert.match(message.textContent, /no room/i);
     assert.equal(await (await fetch(download.href)).text(), raw);
     assert.equal(download.download, key.replaceAll(":", "-") + ".txt");
@@ -57,6 +58,7 @@ export async function checkReset(reset, key, storage) {
   assert.equal(storage.getItem(key), "new broken text");
   assert.equal(dialog.open, true);
   assert.equal(focus(), cancel);
+  assert.equal(message.ariaLive, "polite");
   assert.match(message.textContent, /changed/i);
   assert.equal(await (await fetch(download.href)).text(), "new broken text");
   click(confirm);

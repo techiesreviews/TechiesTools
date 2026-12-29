@@ -130,3 +130,12 @@ test("Reset uses the dialog theme and distinguishes the destructive action in ev
   }
   assert.match(rule("[data-reset-dialog] [data-reset-confirm]"), /color:white/);
 });
+
+test("the reset dialog describes its warning once and contains the recovery controls", () => {
+  const source = readFileSync("src/components/settings/StorageNotice.astro", "utf8");
+  const dialog = source.match(/<dialog [^>]*data-reset-dialog[^>]*>[\s\S]*?<\/dialog>/)[0];
+  assert.match(dialog, /aria-describedby="reset-warning"/);
+  assert.match(dialog, /<p id="reset-warning">/);
+  assert.match(dialog, /<a[ >]/);
+  for (const action of ["cancel", "confirm"]) assert.ok(dialog.includes("data-reset-" + action));
+});
