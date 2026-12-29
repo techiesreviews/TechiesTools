@@ -84,3 +84,13 @@ test("if both tabs remove different rows, keep the last row visible in this tab"
   const diff = updatedSettings(defaults, before, { ...before, colors: [last] }, { version: 1, colors: [first] });
   assert.deepEqual(mergeState(defaults, diff).colors, [last]);
 });
+
+test("Add color gives each tab a distinct row ID when randomUUID is unavailable", async () => {
+  const { newColorId } = await import("../src/framework/preferences/ui.ts");
+  const source = { getRandomValues: values => crypto.getRandomValues(values) };
+  const id = newColorId(source);
+  const otherId = newColorId(source);
+  assert.ok(id && otherId);
+  assert.notEqual(id, otherId);
+  assert.equal(newColorId({ randomUUID: () => "sample-id" }), "sample-id");
+});
