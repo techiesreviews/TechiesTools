@@ -74,7 +74,6 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
   let drafts = loadRuleDrafts(configuredStore());
   let diffs = initialInput.elementDiffs ?? loaded.elementDiffs;
   let primitiveDiffs = { ...(initialInput.primitiveDiffs ?? {}), ...loaded.primitiveDiffs };
-  let previousPrimitives = primitiveDiffs;
   const cleanInitial = compileFramework({ ...input, elementDiffs: diffs, primitiveDiffs });
   // Rules whose invalid draft browser storage refused: the draft lives only in
   // memory, and its CSS error says so until it saves, clears, or its element is reset.
@@ -164,7 +163,6 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
       }
     }
     diffs = loaded.elementDiffs;
-    primitiveDiffs = loaded.primitiveDiffs;
     return applyAttempt(compileCandidate(diffs, loaded.diagnostics));
   };
   const findDefinition = (id: string) => {
@@ -287,7 +285,7 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
       return refresh((id) => input.catalog.get(id)?.group === groupId);
     },
     resetFramework: () => {
-      removeFrameworkDiffs(configuredStore());
+      if (removeFrameworkDiffs(configuredStore()).ok) primitiveDiffs = {};
       return refresh(() => true);
     },
     updatePrimitives: (snapshot, baseline) => {
@@ -298,13 +296,11 @@ export const createFrameworkController = (initialInput: CompileFrameworkInput, p
           .filter((token) => defaults.get(token.id) !== token.value)
           .map((token) => [token.id, token.value]));
         const latest = loadPrimitiveDiffs(configuredStore()).primitiveDiffs;
-        const merged = mergeChangedFields(latest, previousPrimitives, next);
+        const merged = mergeChangedFields(latest, primitiveDiffs, next);
         const saved = savePrimitiveDiffs(merged, configuredStore());
         if (!saved.ok) return rejected(saved.diagnostics);
-        previousPrimitives = next;
-        // Only compile tokens this tab can display. Keep other tabs' new tokens on disk.
-        const ids = new Set(tokens.map(token => token.id));
-        primitiveDiffs = Object.fromEntries(Object.entries(merged).filter(([id]) => ids.has(id)));
+        // Each scale depends on several controls. Compile the whole scale from this tab.
+        primitiveDiffs = next;
       }
       input = { ...input, primitiveSnapshot: snapshot, primitiveTokens: undefined, primitiveDefaults: undefined };
       return applyAttempt(compileCandidate());
