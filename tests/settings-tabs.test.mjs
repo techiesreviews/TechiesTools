@@ -226,3 +226,17 @@ test("the first edit after a refused Framework Reset saves the reset too", async
   bar.dispatchEvent(new Event("change"));
   assert.deepEqual(JSON.parse(values.get(uiStore.key)).controls, { "data-radius-min": "7" });
 });
+
+test("a stale save leaves the newer value and its backup untouched", async () => {
+  const { saveSettings } = await import("../src/shared/settings-storage.ts");
+  const key = "test:settings";
+  const values = new Map([[key, "b"], [key + ":backup", "original"]]);
+  const storage = {
+    getItem: name => values.get(name) ?? null,
+    setItem: (name, value) => values.set(name, value),
+    removeItem: name => values.delete(name),
+  };
+  assert.equal(saveSettings({ key, storage, expected: "a", readable: () => false }, "x"), false);
+  assert.equal(values.get(key), "b");
+  assert.equal(values.get(key + ":backup"), "original");
+});
