@@ -36,6 +36,7 @@ export async function checkReset(reset, key, storage) {
     assert.equal(focus(), cancel);
     assert.match(message.textContent, /no room/i);
     assert.equal(await (await fetch(download.href)).text(), raw);
+    assert.equal(download.download, key.replaceAll(":", "-") + ".txt");
     assert.equal(storage.getItem(key), raw);
     dismiss();
     assert.equal(dialog.open, false);
