@@ -6,13 +6,13 @@ Update the matching section and test when you change a transition. Test filename
 
 `mergeState` restores saved differences over starter defaults. `persistState` saves only the open panel or selected element on navigation. For design edits, `updatedSettings` compares this tab's controls with their previous values and applies the changes to the latest saved settings. `mergeColors` matches palette rows by ID, using their original position for older saves. `updatePrimitives` saves changes from both tabs. Until reload, the Framework settings bar, Preview and export use the values shown in this tab. Framework Reset clears saved differences.
 
-Tests include `settings-tabs.test.mjs` and `settings-bar.test.mjs`.
+See `settings-tabs.test.mjs` and `settings-bar.test.mjs`.
 
 ## Element CSS
 
 `editRuleDeclarations` saves valid CSS by rule path. Invalid text becomes a draft and Preview keeps the last valid result. If storage refuses a draft or its removal, the editor reports it. `select` and `acceptAccessibilityRepair` read the latest saved rules. `prepareAccessibilityRepair` checks both measured declarations before applying a suggestion. If the rule has changed, the dialog refreshes its suggestions from the saved rules. `resetElement` and `resetGroup` clear only the matching edits and drafts. `resetFramework` clears them all.
 
-Tests include `framework-elements.test.mjs` and `accessibility-repair.test.mjs`.
+See `framework-elements.test.mjs` and `accessibility-repair.test.mjs`.
 
 ## Framework startup
 
