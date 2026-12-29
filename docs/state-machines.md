@@ -4,7 +4,7 @@ Update the matching section and test when you change a transition. Test filename
 
 ## Saving settings
 
-Before a save or reset replaces unreadable settings, `saveSettings` keeps the exact text under the same key with `:backup` at the end. Each key keeps its latest unreadable copy. The settings bar offers a download. If the browser refuses the backup, the original stays in place and the page reports that changes were not saved.
+Before a save or reset replaces unreadable settings, `saveSettings` keeps the exact text under the same key with `:backup` at the end. Each key keeps its latest unreadable copy. The page offers a download. If the browser refuses the backup, the original stays in place and the page reports that changes were not saved.
 
 See `settings-tabs.test.mjs`, `framework-elements.test.mjs`, `framework-site-theme.test.mjs`, `pattern-tabs.test.mjs` and `glass-tabs.test.mjs`.
 
