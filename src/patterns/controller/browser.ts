@@ -1,5 +1,5 @@
-import { reportSettingsSave, saveSettings } from "../../shared/settings-storage.ts";
 import "../../shared/css-tree-eager.ts";
+import { reportSettingsSave, saveSettings } from "../../shared/settings-storage.ts";
 import { mergeChangedFields } from "../../shared/changed-fields.ts";
 import {
   compilePattern,
