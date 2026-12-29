@@ -73,3 +73,12 @@ test("pages without a settings header put the notice first in main", async t => 
   assert.deepEqual(main.prepend.mock.calls.map(call => call.arguments), [[notice]]);
   assert.equal(main.append.mock.callCount(), 0);
 });
+
+test("the download link gets vertical spacing only when it wraps", () => {
+  const source = readFileSync("src/components/settings/StorageNotice.astro", "utf8");
+  const rule = source.match(/\[data-storage-notice\] \{([^}]+)\}/)[1];
+  assert.match(rule, /display:flex/);
+  assert.match(rule, /flex-wrap:wrap/);
+  assert.match(rule, /gap:6px 4px/);
+  assert.doesNotMatch(source, /margin-block-start/);
+});

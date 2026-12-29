@@ -36,9 +36,9 @@
 </script>
 
 <style>
-  [data-storage-notice] { margin:0; padding-block:4px; text-wrap:balance; font:500 12px/1.4 var(--font-body); color:var(--foreground); }
+  [data-storage-notice] { display:flex; flex-wrap:wrap; align-items:center; gap:6px 4px; margin:0; padding-block:4px; text-wrap:balance; font:500 12px/1.4 var(--font-body); color:var(--foreground); }
   [data-storage-notice]:has(> span:empty) { position:absolute; padding:0; }
-  [data-storage-notice] a:not([hidden]) { display:inline-flex; align-items:center; margin-block-start:6px; margin-inline-start:4px; }
+  [data-storage-notice] a:not([hidden]) { display:inline-flex; align-items:center; }
   [data-storage-notice] a { white-space:nowrap; color:inherit; font-weight:700; text-decoration:underline; text-underline-offset:.15em; }
   [data-storage-notice] a:focus-visible { outline:2px solid var(--semantic-focus); outline-offset:2px; }
   [data-storage-notice] a:active { color:var(--primary); }
