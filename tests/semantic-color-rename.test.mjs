@@ -50,6 +50,8 @@ test("Framework settings delegates semantic refresh to the tested palette transa
   assert.match(source, /shade:selectedOption\.dataset\.shade as SemanticShade/);
   assert.match(source, /value:preserved\.reference,options:refreshedOptions\.map/);
   assert.match(source, /semantics: Object\.fromEntries[\s\S]*select\.value/);
+  const restore = source.slice(source.indexOf("if (savedDiff)"), source.indexOf("else previousState = collectState();"));
+  assert.match(restore, /if \(restoredState\) publishColors\(\);[\s\S]*if \(migratedLegacyState\) persistState\(\);/);
   assert.match(publishColors, /const semantics=collectSemantics\(\)/);
   assert.match(publishColors, /detail:\s*\{\s*primary:[^,]+,\s*colors,\s*semantics,/);
   assert.match(publishColors, /deferCompilation/);
