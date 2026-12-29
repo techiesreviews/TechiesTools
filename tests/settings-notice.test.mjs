@@ -52,7 +52,7 @@ test("the storage status stays mounted and reports originals, failed writes and 
   storage.blocked = true;
   assert.equal(save(first), false);
   assert.deepEqual(events.at(-1), [copies, true]);
-  assert.equal(message.textContent, "Your browser did not save this change.");
+  assert.equal(message.textContent, "Your browser did not save this change. Some saved settings could not be read. We kept a copy.");
   storage.blocked = false;
   assert.ok(save(first));
   assert.deepEqual(events.at(-1), [copies, false]);

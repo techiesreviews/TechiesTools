@@ -15,9 +15,10 @@
     if (header) header.append(notice);
     else document.querySelector("main")?.prepend(notice);
     watchSettingsStorage((originals, unsaved) => {
-      message.textContent = unsaved
-        ? "Your browser did not save this change."
-        : originals.size ? "Some saved settings could not be read. We kept a copy." : "";
+      message.textContent = [
+        unsaved ? "Your browser did not save this change." : "",
+        originals.size ? "Some saved settings could not be read. We kept a copy." : "",
+      ].filter(Boolean).join(" ");
       download.hidden = !originals.size;
       if (!originals.size) return;
       if (download.href) URL.revokeObjectURL(download.href);
