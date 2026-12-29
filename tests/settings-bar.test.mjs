@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
+import { runClient } from "./astro-client.mjs";
 
 const root = process.cwd();
 const read = (...parts) => readFileSync(join(root, ...parts), "utf8");
@@ -457,10 +458,6 @@ test("Export implements selected Variant A as a read-only consumer of four compi
   assert.match(browser, /framework-export:package-failed/);
   assert.match(browser, /framework-accessibility:failed/);
   assert.match(source, /framework-export:package-failed/);
-  const failed = source.match(/window\.addEventListener\("framework-accessibility:failed",\s*\(\) => \{([\s\S]*?)\n\s*\}\);/)?.[1];
-  assert.ok(failed, "the export dialog handles a failed repair");
-  assert.match(failed, /renderImprovements\(\)[\s\S]*\.focus\(\)/);
-  assert.match(failed, /data-contrast-feedback/);
   assert.match(source, /<dialog[^>]+data-contrast-dialog>[\s\S]*?role="status" data-contrast-feedback/);
   assert.match(source, /id="framework-contrast-title" tabindex="-1"/);
   assert.match(source, /data-contrast-dialog/);
@@ -484,4 +481,47 @@ test("dashboard reset rules exclude Framework Preview descendants", () => {
   assert.match(source, /:where\(button, input\):not\(\[data-framework-preview\] \*\)/);
   assert.match(source, /button:not\(\[data-framework-preview\] \*\)/);
   assert.match(source, /\[data-framework-preview\] \{[\s\S]*color: initial;[\s\S]*font: initial;/);
+});
+
+test("failed contrast repairs move focus to the new options and clear the message on close", async t => {
+  const window = Object.assign(new EventTarget(), { setTimeout() {} });
+  const status = {}, feedback = { setAttribute() {} }, show = new EventTarget();
+  let buttons, focus;
+  const dialog = Object.assign(new EventTarget(), {
+    showModal() { this.open = true; },
+    close() { this.open = false; this.dispatchEvent(new Event("close")); },
+    querySelector(selector) {
+      if (selector === "[data-contrast-feedback]") return status;
+      if (selector === "[data-contrast-repairs] button") return buttons[0];
+    },
+  });
+  const fields = {
+    "[data-contrast-dialog]": dialog,
+    "[data-contrast-show]": show,
+    "[data-contrast-element]": {},
+    "[data-contrast-measurement]": {},
+    "[data-contrast-reference]": new EventTarget(),
+    "[data-contrast-repairs]": { replaceChildren(...items) { buttons = items; } },
+    "[data-export-feedback]": feedback,
+  };
+  const root = { querySelector: selector => fields[selector], querySelectorAll: () => [], setAttribute() {} };
+  const document = {
+    querySelector: () => root,
+    createElement: () => Object.assign(new EventTarget(), { focus() { focus = this; } }),
+  };
+  await runClient(t, "dashboard/FrameworkExportDialog", { document, window });
+  const advisory = { elementId: "button", ratio: 2, threshold: 4.5, repairs: [{ tokenId: "ink" }, { tokenId: "text" }] };
+  window.dispatchEvent(new CustomEvent("framework-elements:outputs", { detail: { accessibilityAdvisories: [advisory] } }));
+  show.dispatchEvent(new Event("click"));
+  assert.ok(dialog.open);
+  const old = buttons[0];
+  old.focus();
+  window.dispatchEvent(new Event("framework-accessibility:failed"));
+  assert.match(status.textContent, /Could not apply/);
+  assert.notEqual(buttons[0], old);
+  assert.equal(focus, buttons[0]);
+  dialog.close();
+  assert.equal(status.textContent, "");
+  window.dispatchEvent(new Event("framework-accessibility:failed"));
+  assert.equal(feedback.textContent, "Could not apply that change.");
 });
