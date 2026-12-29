@@ -104,6 +104,7 @@ const dataAttribute = { [textareaDataAttribute]: "" };
         return line;
       }));
     };
+    const alignLayers = () => syncCodeEditorScroll({ source:textarea, syntaxViewport, lineViewport });
     const sync = () => {
       syntax.innerHTML = highlightCode(textarea.value, language);
       if (showsColorPreview && isCssTreeLoaded()) decorateCssColors(syntax, textarea.value, colorContext);
@@ -113,10 +114,11 @@ const dataAttribute = { [textareaDataAttribute]: "" };
         loadCssTree().then(sync, () => {}).finally(() => { waitingForParser = false; });
       }
       renderLineNumbers();
-      syncCodeEditorScroll({ source:textarea, syntaxViewport, lineViewport });
+      alignLayers();
     };
     textarea.addEventListener("input", sync);
-    textarea.addEventListener("scroll", sync);
+    // Scrolling moves the drawn layers. Only an edit, a refresh, new colours or a resize draws them again.
+    textarea.addEventListener("scroll", alignLayers);
     textarea.addEventListener("code-editor:refresh", sync);
     textarea.addEventListener("code-editor:color-context", (event) => {
       const context = (event as CustomEvent<{ context?: unknown }>).detail?.context;
