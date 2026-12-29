@@ -70,7 +70,7 @@ const frameworkExportChoices = [
           <button class="framework-export__improvements-close" type="button" aria-label="Close contrast improvements" data-contrast-close><X size={15} /></button>
           <header>
             <p>Contrast improvement</p>
-            <h3 id="framework-contrast-title">Review affected element</h3>
+            <h3 id="framework-contrast-title" tabindex="-1">Review affected element</h3>
           </header>
           <div class="framework-export__improvements-body">
             <div class="framework-export__affected">
@@ -79,6 +79,7 @@ const frameworkExportChoices = [
               <p data-contrast-measurement></p>
               <a href="#button" data-contrast-reference>View element in reference</a>
             </div>
+            <p role="status" data-contrast-feedback></p>
             <div class="framework-export__repairs" data-contrast-repairs></div>
           </div>
           <footer><button type="button" data-contrast-cancel>Cancel and continue export</button></footer>
@@ -315,8 +316,18 @@ const frameworkExportChoices = [
     if (pending) continueWithContrastDecision(pending.action, pending.requiredArtifact);
   });
   window.addEventListener("framework-accessibility:failed", () => {
-    if (improvementsDialog?.open) renderImprovements();
-    feedback("Could not apply that contrast improvement. Review the current options and retry.", true);
+    const message = "Could not apply that change. Check the updated options.";
+    if (!improvementsDialog?.open) return feedback(message, true);
+    renderImprovements();
+    const status = improvementsDialog.querySelector<HTMLElement>("[data-contrast-feedback]");
+    if (status) status.textContent = message;
+    const target = improvementsDialog.querySelector<HTMLElement>("[data-contrast-repairs] button")
+      ?? improvementsDialog.querySelector<HTMLElement>("#framework-contrast-title");
+    target?.focus();
+  });
+  improvementsDialog?.addEventListener("close", () => {
+    const status = improvementsDialog.querySelector<HTMLElement>("[data-contrast-feedback]");
+    if (status) status.textContent = "";
   });
   const cancelImprovements = () => {
     const pending = pendingExport;
@@ -391,6 +402,8 @@ const frameworkExportChoices = [
   .framework-export__affected > code { justify-self:end; color:#111827; font:750 11px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace; }
   .framework-export__affected > p { grid-column:1/-1; margin:0; color:#78350f; font-size:11px; }
   .framework-export__affected > a { grid-column:1/-1; justify-self:start; color:#174ea6; font-size:10px; font-weight:750; }
+  [data-contrast-feedback] { margin:0; color:var(--foreground); font-size:12px; }
+  [data-contrast-feedback]:empty { position:absolute; }
   .framework-export__repairs { display:grid; gap:8px; }
   .framework-export__repairs button { border:1px solid #d7dce5; border-radius:7px; padding:10px 12px; background:#fff; color:#172033; font-size:10px; font-weight:750; text-align:left; cursor:pointer; }
   .framework-export__repairs button:hover,.framework-export__repairs button:focus-visible { border-color:#2563eb; outline:0; background:#eff6ff; }
