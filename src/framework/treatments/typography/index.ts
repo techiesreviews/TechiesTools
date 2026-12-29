@@ -1,31 +1,13 @@
-import type { Declaration, TreatmentDefinition, TokenFamily } from "../../model/index.ts";
+import type { Declaration, TreatmentDefinition } from "../../model/index.ts";
+import {
+  choiceDeclaration as choice,
+  dimensionDeclaration as dimension,
+  lengthDeclaration as length,
+  semanticColorDeclaration as color,
+  tokenDeclaration as token,
+} from "../declarations.ts";
 
-const token = (
-  label: string,
-  family: TokenFamily,
-  names: readonly string[],
-  starter = names[0],
-  allowOmit = false,
-): Declaration => ({
-  label,
-  control: { kind: "token", families: [family], options: names.map((name) => ({ family, name })) },
-  starter: { kind: "token", family, name: starter },
-  ...(allowOmit ? { allowOmit: true as const } : {}),
-});
-const choice = (label: string, options: readonly string[], starter = options[0]): Declaration => ({
-  label,
-  control: { kind: "choice", options: options.map((value) => ({ value, label: value })) },
-  starter: { kind: "choice", value: starter },
-});
-const length = (label: string, value: string, allowNegative = false): Declaration => ({
-  label,
-  control: { kind: "length", ...(allowNegative ? { allowNegative: true as const } : {}) },
-  starter: { kind: "length", value },
-});
-const dimension = (label: string, family: "typography" | "spacing" | "radius", names: readonly string[], starter = names[0]) =>
-  token(label, family, names, starter);
 const family = (label: string, name: "family-body" | "family-heading" | "family-code") => token(label, "typography", [name], name);
-const color = (label: string, names: readonly string[], starter = names[0]) => token(label, "semantic", names, starter);
 const specimen = (label: string, semanticHtml: string) => [{ id: "default", label, semanticHtml, demonstrates: ["base"] }];
 const definition = (id: string, declarations: Record<string, Declaration>, semanticHtml: string, label: string, contrastChecks?: TreatmentDefinition["contrastChecks"]) => ({
   schemaVersion: 1 as const,
