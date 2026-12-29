@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergeState, updatedSettings } from "../src/framework/preferences/ui.ts";
+import { colorKey, mergeState, updatedSettings } from "../src/framework/preferences/ui.ts";
 
 const defaults = {
   version: 1, controls: { type: "Inter", radius: "2" }, manual: {}, modes: {}, semantics: {},
@@ -68,6 +68,24 @@ test("the compiled settings keep another tab's changes when a preview updates", 
   assert.equal(radius(a), "5px");
   a.resetGroup("Actions");
   assert.equal(radius(a), "5px");
+});
+
+test("removing the middle legacy row preserves a rename of the third in another tab", () => {
+  const legacy = [
+    { name: "Brand", hex: "#123456" },
+    { name: "Accent", hex: "#ABCDEF" },
+    { name: "Paper", hex: "#FAFAFA" },
+  ];
+  // The settings bar assigns IDs before the user removes a row.
+  const rows = legacy.map((color, i) => ({ ...color, id: colorKey(color, i) }));
+  const previous = { ...defaults, colors: rows };
+  const current = { ...previous, colors: [rows[0], rows[2]] };
+  const saved = { version: 1, colors: [legacy[0], legacy[1], { ...legacy[2], name: "Canvas" }] };
+  const diff = updatedSettings(defaults, previous, current, saved);
+  assert.deepEqual(diff.colors, [
+    { ...legacy[0], id: "palette-1" },
+    { ...legacy[2], id: "palette-3", name: "Canvas" },
+  ]);
 });
 
 test("returning a v1 colour to its default clears the palette difference", () => {
