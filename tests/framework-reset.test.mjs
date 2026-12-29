@@ -54,7 +54,7 @@ test("a full second backup leaves both Framework originals and the previous back
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: storage });
   t.after(() => original ? Object.defineProperty(globalThis, "localStorage", original) : delete globalThis.localStorage);
   const reset = new EventTarget();
-  const { click, cancel, confirm, download, failed, dialog } = resetDialog(reset);
+  const { click, cancel, confirm, download, failed, dialog, message } = resetDialog(reset);
   const apply = t.mock.fn();
   const start = () => requestSettingsReset(reset, [uiStore], apply);
   start();
@@ -71,6 +71,19 @@ test("a full second backup leaves both Framework originals and the previous back
   assert.deepEqual(values, before);
   assert.equal(failed(), true);
   assert.equal(apply.mock.callCount(), 0);
+
+  values.clear();
+  values.set(legacyKey, "old");
+  start();
+  values.set(legacyKey, JSON.stringify({ version: 1 }));
+  click(confirm);
+  assert.equal(download.hidden, true);
+  assert.equal(confirm.textContent, "Reset anyway");
+  assert.match(message.textContent, /new settings/);
+  assert.equal(dialog.open, true);
+  click(cancel);
+  values.set(key, "bad");
+  values.set(legacyKey, "old");
 
   // The first original already has a backup when this question opens.
   storage.removeItem = name => values.delete(name);
