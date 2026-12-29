@@ -316,11 +316,11 @@ const frameworkExportChoices = [
     if (pending) continueWithContrastDecision(pending.action, pending.requiredArtifact);
   });
   window.addEventListener("framework-accessibility:failed", () => {
-    const message = "Could not apply that change. Check the updated options.";
+    const message = "Could not apply that change.";
     if (!improvementsDialog?.open) return feedback(message, true);
     renderImprovements();
     const status = improvementsDialog.querySelector<HTMLElement>("[data-contrast-feedback]");
-    if (status) status.textContent = message;
+    if (status) status.textContent = message + " Check the updated options.";
     const target = improvementsDialog.querySelector<HTMLElement>("[data-contrast-repairs] button")
       ?? improvementsDialog.querySelector<HTMLElement>("#framework-contrast-title");
     target?.focus();
