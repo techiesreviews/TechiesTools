@@ -751,7 +751,8 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
       window.dispatchEvent(new CustomEvent("framework-site-theme:reset", { detail: { cleared } }));
       window.dispatchEvent(new CustomEvent("framework-elements:reset-framework", { detail: { cleared } }));
       applyState(defaultState);
-      publishAll();
+      // Refresh the controls without saving the settings we just removed.
+      publishAll(cleared ? "baseline" : "current");
       resetPending = !saved;
       if (saved) previousState = collectState();
     });

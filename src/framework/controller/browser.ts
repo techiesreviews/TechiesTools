@@ -58,7 +58,7 @@ document.head.appendChild(style);
 const draftStyle = document.createElement("style");
 draftStyle.dataset.frameworkDraftTreatmentPreview = "";
 document.head.appendChild(draftStyle);
-const snapshot: PrimitiveSnapshot = {};
+let snapshot: PrimitiveSnapshot = {};
 const baselineSnapshot: PrimitiveSnapshot = {};
 const mergeSnapshot = (target: PrimitiveSnapshot, detail: PrimitiveUpdate) => {
   if (detail.variables) target.variables = { ...(target.variables ?? {}), ...detail.variables };
@@ -69,12 +69,12 @@ const mergeSnapshot = (target: PrimitiveSnapshot, detail: PrimitiveUpdate) => {
   if (detail.spacing) target.spacing = detail.spacing;
 };
 const completeSnapshot = (value: PrimitiveSnapshot) => Boolean(value.colors && value.semantics && value.type && value.radii && value.spacing);
-const publish = (compilation: FrameworkCompilation, reason = "external") => {
+const publish = (compilation: FrameworkCompilation, reason = "external", cleared = false) => {
   if (compilation.preview.available) {
     style.textContent = compilation.preview.value.css;
     document.documentElement.dataset.frameworkContentHash = compilation.preview.value.contentHash;
     const tokensCss = compilation.artifacts.tokens.available ? compilation.artifacts.tokens.value.value : undefined;
-    window.dispatchEvent(new CustomEvent("framework-site-theme:update", {
+    if (!cleared) window.dispatchEvent(new CustomEvent("framework-site-theme:update", {
       detail: frameworkSiteTheme(compilation.resolved.primitives, compilation.preview.value.contentHash, tokensCss),
     }));
   }
@@ -164,9 +164,13 @@ window.addEventListener("framework:reset-stores", event => {
   (event as CustomEvent).detail.push(...frameworkResetStores(catalog));
 });
 window.addEventListener("framework-elements:reset-framework", afterStart((event) => {
-  primitiveUpdates.flush();
+  const cleared = (event as CustomEvent).detail?.cleared === true;
+  if (cleared) {
+    primitiveUpdates.cancel();
+    snapshot = structuredClone(baselineSnapshot);
+  } else primitiveUpdates.flush();
   droppedEdits.clear();
-  publish(controller.resetFramework((event as CustomEvent).detail?.cleared), "reset");
+  publish(controller.resetFramework(cleared), "reset", cleared);
 }, true));
 window.addEventListener("framework-elements:request-state", afterStart((event) => {
   primitiveUpdates.flush();

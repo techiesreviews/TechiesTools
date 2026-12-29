@@ -1,5 +1,6 @@
 export type LatestTaskScheduler<T> = {
   schedule(value: T): void;
+  cancel(): void;
   flush(): boolean;
 };
 
@@ -24,6 +25,12 @@ export const createLatestTaskScheduler = <T, Handle>(
         pending = false;
         apply(latest);
       });
+    },
+    cancel() {
+      if (!pending) return;
+      cancelTask(handle);
+      pending = false;
+      generation += 1;
     },
     flush() {
       if (!pending) return false;
