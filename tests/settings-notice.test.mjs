@@ -38,6 +38,7 @@ test("the storage status stays mounted and reports originals, failed writes and 
   assert.ok(save(first));
   assert.deepEqual(events.at(-1), [{ [first]: "{ bad" }, false]);
   assert.equal(download.hidden, false);
+  assert.equal(message.textContent, "Some saved settings could not be read. We kept a copy.");
   assert.equal(download.textContent, "Download original");
   assert.equal(await (await fetch(download.href)).text(), "{ bad");
   assert.ok(save(second));
@@ -50,6 +51,7 @@ test("the storage status stays mounted and reports originals, failed writes and 
   storage.blocked = true;
   assert.equal(save(first), false);
   assert.deepEqual(events.at(-1), [copies, true]);
+  assert.equal(message.textContent, "Your browser did not save this change.");
   storage.blocked = false;
   assert.ok(save(first));
   assert.deepEqual(events.at(-1), [copies, false]);
