@@ -164,23 +164,6 @@ test("missing files and bad JSON return parseable input diagnostics", () => {
   }
 });
 
-test("example graph validates and exposes parallel research as the first frontier", () => {
-  const examplePath = join(root, "agent-graphs", "adaptive-feature.example.json");
-  const result = spawnSync(
-    process.execPath,
-    ["--experimental-strip-types", cli, "ready", examplePath],
-    { cwd: root, encoding: "utf8" },
-  );
-
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  const output = JSON.parse(result.stdout);
-  assert.equal(output.valid, true);
-  assert.deepEqual(
-    output.ready.map(({ id }) => id),
-    ["design-research", "technical-research", "ux-benchmark-research"],
-  );
-});
-
 test("documented silent npm commands emit pure JSON for success and failure", () => {
   const examplePath = join(root, "agent-graphs", "adaptive-feature.example.json");
   const cases = [
@@ -199,6 +182,14 @@ test("documented silent npm commands emit pure JSON for success and failure", ()
 
     assert.equal(result.status, expectedStatus, result.error?.message || result.stderr);
     assert.equal(result.stderr, "");
-    assert.equal(typeof JSON.parse(result.stdout).valid, "boolean");
+    const output = JSON.parse(result.stdout);
+    assert.equal(typeof output.valid, "boolean");
+    if (script === "agent-graph:ready") {
+      assert.equal(output.valid, true);
+      assert.deepEqual(
+        output.ready.map(({ id }) => id),
+        ["design-research", "technical-research", "ux-benchmark-research"],
+      );
+    }
   }
 });
