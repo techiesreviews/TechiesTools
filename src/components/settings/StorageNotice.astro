@@ -1,4 +1,4 @@
-<p role="status" data-storage-notice hidden>
+<p role="status" data-storage-notice>
   <span></span>
   <a hidden>Download original</a>
 </p>
@@ -14,8 +14,7 @@
     const host = document.querySelector(".settings-bar__header") ?? document.querySelector("main");
     host?.prepend(notice);
     watchSettingsStorage((originals, unsaved) => {
-      notice.hidden = !unsaved && !originals.size;
-      message.textContent = unsaved ? "Changes not saved." : "Kept unreadable settings.";
+      message.textContent = unsaved ? "Changes not saved." : originals.size ? "Kept unreadable settings." : "";
       download.hidden = !originals.size;
       if (!originals.size) return;
       if (download.href) URL.revokeObjectURL(download.href);
@@ -30,6 +29,7 @@
 
 <style>
   [data-storage-notice] { margin:0; padding-block:4px; font:500 12px/1.4 var(--font-body); color:var(--foreground); }
+  [data-storage-notice]:has(> span:empty) { position:absolute; padding:0; }
   [data-storage-notice] a { color:inherit; font-weight:700; text-decoration:underline; text-underline-offset:.15em; }
   [data-storage-notice] a:focus-visible { outline:2px solid var(--semantic-focus); outline-offset:2px; }
   [data-storage-notice] a:active { color:var(--primary); }

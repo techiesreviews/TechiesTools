@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { saveSettings, watchSettingsStorage } from "../src/shared/settings-storage.ts";
+import { runClient } from "./astro-client.mjs";
+
+test("the storage status stays mounted and reports originals, failed writes and retries", async t => {
+  const source = readFileSync("src/components/settings/StorageNotice.astro", "utf8");
+  const tag = source.match(/<p[^>]*role="status"[^>]*>/)[0];
+  const message = {}, download = {};
+  const notice = {
+    hidden: /\bhidden\b/.test(tag),
+    querySelector: selector => ({ span: message, a: download })[selector],
+  };
+  const header = ["title", "reset"];
+  const host = { prepend: item => header.unshift(item), append: item => header.push(item) };
+  const document = { querySelector: selector => ({ "[data-storage-notice]": notice, ".settings-bar__header": host })[selector] };
+  await runClient(t, "settings/StorageNotice", { document });
+  t.after(() => URL.revokeObjectURL(download.href));
+  const events = [];
+  watchSettingsStorage((originals, unsaved) => events.push([Object.fromEntries(originals), unsaved]));
+  assert.deepEqual(events, [[{}, false]]);
+  assert.equal(notice.hidden, false);
+  assert.equal(message.textContent, "");
+  assert.equal(download.hidden, true);
+
+  const first = "techies-tools:framework:ui-diffs:v1", second = "techies-tools:framework:rule-drafts:v2";
+  const values = new Map([[first, "{ bad"], [second, "unreadable"]]);
+  const storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem(key, value) {
+      if (this.blocked) throw new Error("Full");
+      values.set(key, value);
+    },
+  };
+  const save = key => saveSettings({ storage, key, readable: value => value === "valid" }, "valid");
+  assert.ok(save(first));
+  assert.deepEqual(events.at(-1), [{ [first]: "{ bad" }, false]);
+  assert.equal(download.hidden, false);
+  assert.equal(download.textContent, "Download original");
+  assert.equal(await (await fetch(download.href)).text(), "{ bad");
+  assert.ok(save(second));
+  const copies = { [first]: "{ bad", [second]: "unreadable" };
+  assert.deepEqual(events.at(-1), [copies, false]);
+  assert.equal(download.textContent, "Download originals");
+  assert.match(download.download, /\.json$/);
+  assert.deepEqual(await (await fetch(download.href)).json(), copies);
+
+  storage.blocked = true;
+  assert.equal(save(first), false);
+  assert.deepEqual(events.at(-1), [copies, true]);
+  storage.blocked = false;
+  assert.ok(save(first));
+  assert.deepEqual(events.at(-1), [copies, false]);
+});
