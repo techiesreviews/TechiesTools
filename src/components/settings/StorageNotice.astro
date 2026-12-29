@@ -47,13 +47,18 @@
 </script>
 
 <style>
-  [data-reset-dialog] { box-sizing:border-box; inline-size:min(380px,calc(100vw - 32px)); border:1px solid var(--border); border-radius:12px; padding:20px; background:var(--semantic-surface); color:var(--foreground); font:500 14px/1.5 var(--font-body); }
+  [data-reset-dialog] { box-sizing:border-box; inline-size:min(380px,calc(100vw - 32px)); border:1px solid var(--border); border-radius:12px; padding:20px; background:var(--card); color:var(--semantic-text); font:500 14px/1.5 var(--font-body); }
   [data-reset-dialog]::backdrop { background:rgb(17 24 39/.58); }
   [data-reset-dialog] h2 { margin:0; font-size:18px; }
   [data-reset-dialog] p { margin:10px 0; }
   [data-reset-dialog] a { color:inherit; text-decoration:underline; }
   [data-reset-dialog] footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:20px; }
-  [data-reset-dialog] button { min-block-size:44px; border:1px solid var(--border); border-radius:6px; padding:0 10px; background:var(--semantic-surface); color:inherit; font:inherit; }
+  [data-reset-dialog] button { min-block-size:44px; border:1px solid var(--border); border-radius:6px; padding:0 10px; background:var(--card); color:inherit; font:inherit; cursor:pointer; }
+  [data-reset-dialog] button:hover { background:color-mix(in srgb,var(--card),var(--semantic-text) 6%); }
+  [data-reset-dialog] button:active { background:color-mix(in srgb,var(--card),var(--semantic-text) 12%); }
+  [data-reset-dialog] [data-reset-confirm] { border-color:transparent; background:#b42318; color:white; }
+  [data-reset-dialog] [data-reset-confirm]:hover { background:#912018; }
+  [data-reset-dialog] [data-reset-confirm]:active { background:#7a1b13; }
   [data-reset-dialog] :focus-visible { outline:2px solid var(--semantic-focus); outline-offset:2px; }
   [data-storage-notice] { display:flex; flex-wrap:wrap; align-items:center; gap:6px 4px; margin:0; padding-block:4px; text-wrap:balance; font:500 12px/1.4 var(--font-body); color:var(--foreground); }
   [data-storage-notice]:has(> span:empty) { position:absolute; padding:0; }
