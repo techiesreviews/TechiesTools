@@ -4,13 +4,13 @@ Update the matching section and test when you change a transition. Test filename
 
 ## Framework settings
 
-`mergeState` restores saved differences over starter defaults. `persistState` saves only the open panel or selected element on navigation. For design edits, `updatedSettings` compares this tab's controls with their previous values and applies the changes to the latest saved settings. `mergeColors` matches palette rows by ID, using their original position for older saves. `updatePrimitives` merges changes to calculated values too. Framework Reset clears saved differences.
+`mergeState` restores saved differences over starter defaults. `persistState` saves only the open panel or selected element on navigation. For design edits, `updatedSettings` compares this tab's controls with their previous values and applies the changes to the latest saved settings. `mergeColors` matches palette rows by ID, using their original position for older saves. `updatePrimitives` saves changes from both tabs. Until reload, the Framework settings bar, Preview and export use the values shown in this tab. Framework Reset clears saved differences.
 
 Tests include `settings-tabs.test.mjs` and `settings-bar.test.mjs`.
 
 ## Element CSS
 
-`editRuleDeclarations` saves valid CSS by rule path. Invalid text becomes a draft and Preview keeps the last valid result. If storage refuses a draft or its removal, the editor reports it. `select` and `acceptAccessibilityRepair` read the latest saved rules. `prepareAccessibilityRepair` checks both measured declarations before applying a suggestion. `resetElement` and `resetGroup` clear only the matching edits and drafts. `resetFramework` clears them all.
+`editRuleDeclarations` saves valid CSS by rule path. Invalid text becomes a draft and Preview keeps the last valid result. If storage refuses a draft or its removal, the editor reports it. `select` and `acceptAccessibilityRepair` read the latest saved rules. `prepareAccessibilityRepair` checks both measured declarations before applying a suggestion. If the rule has changed, the dialog refreshes its suggestions from the saved rules. `resetElement` and `resetGroup` clear only the matching edits and drafts. `resetFramework` clears them all.
 
 Tests include `framework-elements.test.mjs` and `accessibility-repair.test.mjs`.
 
@@ -28,7 +28,7 @@ See `site-speed.test.mjs`, `framework-export-artifacts.test.mjs` and `accessibil
 
 ## Pattern editor
 
-`applyCss` and `applyHtml` keep the last valid preview while text is invalid. Valid edits, appearance controls and export names use `latestState` to preserve other saved fields. `applyState` refreshes the same pattern after a storage event without writing it back. Reset removes the saved pattern and restores its defaults.
+`applyCss` and `applyHtml` keep the last valid preview while text is invalid. Valid edits, appearance controls and export names use `latestState` to preserve other saved fields. `applyState` refreshes the same pattern after a storage event without writing it back. If a save fails, the next edit combines unsaved changes with the latest saved fields and tries again. Reset removes the saved pattern and restores its defaults.
 
 See `pattern-tabs.test.mjs` and `pattern-packages.test.mjs`.
 
