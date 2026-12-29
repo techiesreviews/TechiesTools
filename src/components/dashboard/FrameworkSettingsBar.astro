@@ -157,7 +157,7 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
 </SettingsBar>
 
 <script>
-  import { colorKey, mergeState, updatedSettings, type FrameworkState } from "../../framework/preferences/ui.ts";
+  import { colorKey, mergeState, newColorId, updatedSettings, type FrameworkState } from "../../framework/preferences/ui.ts";
   import { googleFontPreviewStylesheetUrl, type GoogleFontPreviewRequest } from "../../framework/fonts/preview.ts";
   import {
     FRAMEWORK_LEGACY_STORAGE_KEY,
@@ -282,7 +282,7 @@ const semanticDefaults:Record<string,string>={primary:"--color-primary",action:"
     "data-spacing-name", "data-spacing-min", "data-spacing-max", "data-spacing-min-ratio", "data-spacing-max-ratio", "data-spacing-index",
   ];
   const manualAttributes = ["data-manual-type", "data-manual-radius", "data-manual-spacing"];
-  const appendColorRow = (name: string, hex: string, id: string = crypto.randomUUID()) => {
+  const appendColorRow = (name: string, hex: string, id: string = newColorId()) => {
     if (!colorTemplate || !colorList) return;
     colorCount += 1;
     const fragment = colorTemplate.content.cloneNode(true) as DocumentFragment;
