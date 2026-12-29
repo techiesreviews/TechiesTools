@@ -76,3 +76,11 @@ test("returning a v1 colour to its default clears the palette difference", () =>
   const diff = updatedSettings(initial, previous, initial, saved);
   assert.equal(diff.colors, undefined);
 });
+
+test("if both tabs remove different rows, keep the last row visible in this tab", () => {
+  const first = { id: "palette-1", ...defaults.colors[0] };
+  const last = { id: "palette-2", name: "Accent", hex: "#123456" };
+  const before = { ...defaults, colors: [first, last] };
+  const diff = updatedSettings(defaults, before, { ...before, colors: [last] }, { version: 1, colors: [first] });
+  assert.deepEqual(mergeState(defaults, diff).colors, [last]);
+});
