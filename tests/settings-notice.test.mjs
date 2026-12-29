@@ -20,6 +20,7 @@ test("the storage status stays mounted and reports originals, failed writes and 
   const events = [];
   watchSettingsStorage((originals, unsaved) => events.push([Object.fromEntries(originals), unsaved]));
   assert.deepEqual(events, [[{}, false]]);
+  assert.deepEqual(header, ["title", "reset", notice]);
   assert.equal(notice.hidden, false);
   assert.equal(message.textContent, "");
   assert.equal(download.hidden, true);

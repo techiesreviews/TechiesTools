@@ -11,8 +11,9 @@
   const download = notice?.querySelector("a");
   if (notice && message && download) {
     // Tools have a fixed settings header. Other pages can still save the main menu.
-    const host = document.querySelector(".settings-bar__header") ?? document.querySelector("main");
-    host?.prepend(notice);
+    const header = document.querySelector(".settings-bar__header");
+    if (header) header.append(notice);
+    else document.querySelector("main")?.prepend(notice);
     watchSettingsStorage((originals, unsaved) => {
       message.textContent = unsaved ? "Changes not saved." : originals.size ? "Kept unreadable settings." : "";
       download.hidden = !originals.size;
